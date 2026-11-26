@@ -3,7 +3,7 @@ import './dev';
 import type { LogLine } from '../shared/logline';
 import './styles.css';
 import { RunReporter } from '../shared/run';
-import { encodeHostKey } from '../shared/hostkey';
+import { encodeHostKey, HQ_NAME, isHQName } from '../shared/hostkey';
 import { MATES_SEND_EVERY_MS } from '../shared/rules';
 import { bootQuiet, connectingView, participantView, type PhoneView } from '../shared/viewmodel';
 import { GameClient, type KeyValueStore } from './core/game-client';
@@ -73,7 +73,7 @@ function safeSet(k: string, v: string): void {
   }
 }
 
-/** このスマホは主催者で入ったことがある（入室の右上に「主催者 HOST」を出す印。合言葉を変えても残る） */
+/** このスマホは主催者で入ったことがある（前は入室の右上に「主催者 HOST」を出す印だった。いまは出さない） */
 const HOST_DEVICE_KEY = 'urafess:host-device';
 const WRONG_KEY = '合言葉が違う。打った字はそのまま残してある';
 
@@ -208,7 +208,15 @@ function startPlayer(): void {
   startUpdateChecks(() => !(client.state.phase === 'ready' && inMatch(client.state.game?.stage)) && !sos?.active());
   // 自分のページ（ステータスと設定）。開いている間は、試合が始まるまでこちらを出す
   let accountOpen = false;
+  const hostHref = `/host${gameId === 'main' ? '' : `?g=${gameId}`}`;
+  /** 名前「UraHQ」で入る：このスマホが合言葉として覚え、本部 HQ を開く */
+  const enterHQ = () => {
+    storage.set('urafess:host-token', HQ_NAME);
+    storage.set('urafess:hq', '1');
+    location.assign(hostHref);
+  };
   const account = createAccount({
+    hq: enterHQ,
     gameId,
     identity: () => client.state.identity,
     nameState: () => client.state.nameState,
@@ -227,7 +235,11 @@ function startPlayer(): void {
     account.open();
   };
   const join = createJoin({
-    join: (name) => client.join(name),
+    join: (name) => {
+      // 名前に「UraHQ」と打ったら、参加者にならずに主催者（本部 HQ）で入る
+      if (isHQName(name)) enterHQ();
+      else client.join(name);
+    },
     enter: () => client.enter(),
     forget: () => client.forget(),
     reclaim: () => client.reclaim(),
@@ -240,8 +252,8 @@ function startPlayer(): void {
       return null;
     },
   }, {
-    href: `/host${gameId === 'main' ? '' : `?g=${gameId}`}`,
-    // 一度主催者で入ったスマホにだけ、右上に「主催者 HOST」を出す
+    href: hostHref,
+    // 入室に主催者の入口のボタンは出さない（入るのは名前「UraHQ」か題の長押し）
     visible: storage.get(HOST_DEVICE_KEY) === '1' || !!storage.get('urafess:host-token'),
   });
   // 入室画面が最後に出していた姿（「入っている…」の間も、押した画面のまま待つ）

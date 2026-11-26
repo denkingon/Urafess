@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkNewHostKey, encodeHostKey, HOST_KEY_MIN, hostKeyCandidates, normalizeHostKey, sameHostKey } from '../src/shared/hostkey';
+import { checkNewHostKey, encodeHostKey, HOST_KEY_MIN, hostKeyCandidates, isHQName, normalizeHostKey, sameHostKey } from '../src/shared/hostkey';
 
 const KEY = 'urafess with no 前例';
 
@@ -73,5 +73,14 @@ describe('主催者画面で決める新しい合言葉', () => {
   it('長すぎるものは受けない', () => {
     expect(checkNewHostKey('a'.repeat(64))).toBe('ok');
     expect(checkNewHostKey('a'.repeat(65))).toBe('long');
+  });
+});
+
+describe('本部の名前（UraHQ）', () => {
+  it('どう打っても合う', () => {
+    for (const typed of ['UraHQ', 'urahq', 'URAHQ', ' Ura HQ ', 'ＵｒａＨＱ']) expect(isHQName(typed), typed).toBe(true);
+  });
+  it('字がちがえば合わない', () => {
+    for (const typed of ['', 'Ura', 'UraHQ2', 'UraHO', 'さむ', null, undefined]) expect(isHQName(typed), String(typed)).toBe(false);
   });
 });

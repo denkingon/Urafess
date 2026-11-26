@@ -1,3 +1,4 @@
+import { isHQName } from '../../shared/hostkey';
 import { isDevName } from '../shisaku';
 import { HANDOFF_TTL_MS, type AccountError, type AccountView } from '../../shared/account';
 import type { Identity } from '../core/game-client';
@@ -16,6 +17,8 @@ export interface AccountDeps {
   nameState(): 'ok' | 'due' | 'shamed';
   /** 名前を変えた（このスマホの覚えている名前も替える） */
   renamed(name: string): void;
+  /** 名前を変える欄に「UraHQ」と打たれた：主催者（本部 HQ）で入る */
+  hq?(): void;
   /** このスマホから出る（名簿には残る） */
   forget(): void;
   close(): void;
@@ -233,6 +236,11 @@ export function createAccount(deps: AccountDeps): AccountScreen {
     e.preventDefault();
     const name = input.value.trim();
     if (!name || busy) return;
+    // 名前「UraHQ」は本部への合言葉：名前は変えずに主催者（本部 HQ）で入る
+    if (isHQName(name) && deps.hq) {
+      deps.hq();
+      return;
+    }
     // 名前「UraDev」は試作の棚への合言葉：名前は変えずに棚を開く
     if (isDevName(name)) {
       location.assign('/shisaku');

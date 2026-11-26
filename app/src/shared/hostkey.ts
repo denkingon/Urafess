@@ -11,6 +11,12 @@
 export const HOST_KEY_MIN = 8;
 export const HOST_KEY_MAX = 64;
 
+/**
+ * 本部の名前。入室でニックネームにこれを打つと、参加者にならずに主催者（本部 HQ）として入る。
+ * この名前そのものが、どの部屋でも効く合言葉になる（知っている人は誰でも入れる。変えるときはここを変える）
+ */
+export const HQ_NAME = 'UraHQ';
+
 /** くらべる前の形にそろえる：全角半角をそろえ（NFKC）、小文字にし、空白を全部とる */
 export function normalizeHostKey(value: string): string {
   return value.normalize('NFKC').toLowerCase().replace(/\s+/gu, '');
@@ -21,6 +27,11 @@ export function sameHostKey(given: unknown, expected: unknown): boolean {
   if (typeof given !== 'string' || typeof expected !== 'string') return false;
   const want = normalizeHostKey(expected);
   return want.length > 0 && normalizeHostKey(given) === want;
+}
+
+/** 入室で打たれた名前が、本部の名前か（空白・大文字小文字・全角半角はどう打っても合う） */
+export function isHQName(name: unknown): boolean {
+  return sameHostKey(name, HQ_NAME);
 }
 
 /**

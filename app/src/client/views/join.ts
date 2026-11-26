@@ -43,8 +43,8 @@ export interface JoinScreen {
 export interface HostDoor {
   href: string;
   /**
-   * 右上に「主催者 HOST」を出すか。一度主催者で入ったスマホにだけ出す（参加者には見せない）。
-   * 出していないスマホでは、題「URAFESS」を長押しすると入口が開く
+   * 前は右上に「主催者 HOST」を出す印だった。いまは画面に入口のボタンを出さない（使っていない）：
+   * ニックネームに「UraHQ」と打つか、題「URAFESS」を長押しすると入る
    */
   visible: boolean;
 }
@@ -56,7 +56,6 @@ export function createJoin(actions: EntryActions, door: HostDoor = { href: '/hos
   const el = document.createElement('main');
   el.className = 'phone join';
   el.innerHTML = `
-    ${door.visible ? `<a class="door" href="${esc(door.href)}">${say(['主催者', 'HOST'])}</a>` : ''}
     <h1 class="u">Urafess</h1>
     <section data-mode="name">
       <p class="lead">${sent(['ニックネームを入れて参加する。一度入れたら、次からは名前を押すだけで入れる', 'Enter a nickname to join. Next time, just tap your name'])}</p>
