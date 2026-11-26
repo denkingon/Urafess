@@ -146,7 +146,7 @@ import { eventToLine, eventsToCsv, type EventRow } from './log';
 import { cleanNightPlan, type NightPlan } from '../shared/night';
 import { cleanPresets, defaultPresets, fueshiPreset, FUESHI_PRESET_ID, presetDurations, PRESETS_MAX, type GameMode, type Preset } from '../shared/preset';
 import type { ProbeHub } from './probe';
-import { checkNewHostKey, hostKeyCandidates, sameHostKey } from '../shared/hostkey';
+import { checkNewHostKey, hostKeyCandidates, isHQName, sameHostKey } from '../shared/hostkey';
 
 /** 本部の「ログ」の窓へ一度に返す行の上限 */
 const LOG_LINES_MAX = 400;
@@ -3269,7 +3269,8 @@ export class GameRoom extends DurableObject<Env> {
 
   /** 空白・大文字小文字・全角半角のちがいは同じ合言葉とみなす（スマホで打つため。shared/hostkey.ts） */
   private isHostToken(token: unknown): boolean {
-    return sameHostKey(token, this.env.HOST_TOKEN) || (this.hostKey !== null && sameHostKey(token, this.hostKey));
+    // 本部の名前（UraHQ）は、どの部屋でも合言葉として効く（入室で名前に打つと主催者で入る）
+    return isHQName(token) || sameHostKey(token, this.env.HOST_TOKEN) || (this.hostKey !== null && sameHostKey(token, this.hostKey));
   }
 
   /**
