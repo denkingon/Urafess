@@ -1,4 +1,5 @@
 import { VIA_NAME, type CaptureVia } from '../shared/capture';
+import type { LogLine } from '../shared/logline';
 import { PHASES } from '../shared/rules';
 
 /** events テーブルの1行（1イベント＝1行） */
@@ -35,9 +36,35 @@ const KIND_NAME: Record<string, string> = {
   durations: '時間の設定',
   ratio: '割合の設定',
   mic: '鬼のマイクの聞き方',
+  lead: '司令塔の札',
+  'lead-set': '司令塔が決まった',
+  'lead-down': '司令塔が落ちた',
+  'lead-back': '司令塔が戻った',
+  'host-key': '主催者の合言葉を変えた',
+  'wish-mode': '配役の決め方',
+  cast: '主催者の指名',
+  recast: '主催者が役を動かした',
+  reveal: '配役の出し方',
+  seen: '役が出た',
   area: '遊ぶ範囲',
+  dq: '範囲の外で失格',
+  'dq-ok': '失格のあと牢屋に出頭した',
+  sos: '救護の呼び出し（緊急ボタン）',
+  'sos-ack': '救護：本部が見た（向かう）',
+  'sos-done': '救護：終わった',
+  'sos-cancel': '救護：本人が取り消した',
+  'jail-place': '牢屋の場所',
   remove: '外す',
   clear: '新しい夜を始める',
+  rename: '名前を変えた',
+  'name-redo': '主催者が名前を付け直させた',
+  'name-shame': '主催者が名前を切り替えた（不適切な名前）',
+  'bad-name': '使えない言葉の名前を弾いた',
+  'ban-add': '名前に使えない言葉を足した',
+  'ban-remove': '名前に使えない言葉を消した',
+  handoff: '新しいスマホへ移した',
+  'handoff-again': '新しいスマホへ移す（打ち直し）',
+  leave: '名簿から消えた',
   hold: '長押し',
   heard: '音を拾った',
   nominate: '鬼が手動で選んだ',
@@ -51,6 +78,16 @@ const KIND_NAME: Record<string, string> = {
   photo: '写真を送った',
   'photo-ok': '写真：成功',
   'photo-no': '写真：やり直し',
+  chat: 'チャット',
+  'chat-mode': 'チャットの制約',
+  'chat-places': 'チャットの場所の名前',
+  'meet-hold': '合流の長押し',
+  meet: 'ミッション：合流した',
+  'mission-zone': 'ミッション：範囲の判定',
+  'mission-free': 'ミッション成功で牢屋から出した',
+  preset: 'プリセットを入れた',
+  presets: 'プリセットを変えた',
+  'night-plan': '夜の予定を変えた',
 };
 
 /** 走ると光る：消えた理由 */
@@ -103,6 +140,23 @@ export function eventsToCsv(rows: readonly EventRow[]): string {
     );
   }
   return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
+
+export function eventToLine(r: EventRow): LogLine {
+  const who = (num: number | null, name: string | null) => (num === null && !name ? '' : `${num === null ? '' : `#${num} `}${name ?? ''}`.trim());
+  return {
+    id: r.id,
+    at: r.at,
+    round: r.round,
+    phase: phaseName(r.phase),
+    el: r.elapsed === null ? null : Math.round(r.elapsed / 1000),
+    kind: r.kind,
+    label: kindName(r),
+    who: who(r.num, r.name),
+    other: who(r.other_num, r.other_name),
+    via: r.via ? (VIA_NAME[r.via as CaptureVia] ?? r.via) : '',
+    data: r.data ?? '',
+  };
 }
 
 function kindName(r: EventRow): string {

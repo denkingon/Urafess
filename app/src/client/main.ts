@@ -1,25 +1,42 @@
+// デバッグ台の中のスマホ（/?g=部屋&dev=番号）：覚えておく値・位置・動きをにせものにする。ほかの import より先に効かせる
+import './dev';
+import type { LogLine } from '../shared/logline';
 import './styles.css';
 import { RunReporter } from '../shared/run';
+import { encodeHostKey } from '../shared/hostkey';
 import { MATES_SEND_EVERY_MS } from '../shared/rules';
 import { bootQuiet, connectingView, participantView, type PhoneView } from '../shared/viewmodel';
 import { GameClient, type KeyValueStore } from './core/game-client';
 import { detectInstall, lineEscapeUrl, type InstallPath } from './install/detect';
 import { getCodec } from './sound/codec';
+import { AnnounceChime } from './sound/chime';
 import { SoundEmitter } from './sound/emitter';
 import { SoundListener } from './sound/listener';
 import { Sensors } from './sense';
+import { Perms } from './perms';
+import { callAccount, createAccount, errorText } from './views/account';
+import { createAnnounce } from './views/announce';
+import { createLookup, createLookupButton } from './views/lookup';
 import { createCapture } from './views/capture';
+import { createDrum } from './views/drum';
+import { createChat } from './views/chat';
 import { createGlow } from './views/glow';
-import { createHost } from './views/host';
+import { createHost, type HostActions } from './views/host';
+import { createHQ } from './views/hq';
 import { createJail } from './views/jail';
 import { createInstall, type InstallScreen } from './views/install';
 import { createJoin, type EntryMode } from './views/join';
 import { createLab } from './views/lab';
 import { createMission, createPhotoLoader } from './views/mission';
 import { createCrowdLab } from './views/lab-crowd';
+import { createWish } from './views/wish';
+import { mountBackdrop } from './views/backdrop';
 import { createRunLab } from './views/lab-run';
+import { createPerm } from './views/perm';
 import { createPhone } from './views/phone';
 import { createScreenKeeper } from './wake-lock';
+import { createSos, type SosScreen } from './views/sos';
+import { createSosHost } from './views/sos-host';
 
 // ---------- しくみの用意 ----------
 
@@ -28,6 +45,7 @@ const gameId = (params.get('g') ?? 'main').replace(/[^A-Za-z0-9_-]/g, '').slice(
 const route = location.pathname.replace(/\/+$/, '');
 const isHost = route === '/host';
 const isLab = route === '/lab';
+const isDebug = route === '/debug';
 const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/game/${gameId}/ws`;
 
 const storage: KeyValueStore = {
@@ -38,14 +56,37 @@ const storage: KeyValueStore = {
 
 const root = document.getElementById('app')!;
 
+/** 覚えておくだけの値（無くても動く。使えない端末では何もしない） */
+function safeGet(k: string): string | null {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
+function safeSet(k: string, v: string): void {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    // 保存できない端末（プライベートブラウズなど）
+  }
+}
+
+/** このスマホは主催者で入ったことがある（入室の右上に「主催者 HOST」を出す印。合言葉を変えても残る） */
+const HOST_DEVICE_KEY = 'urafess:host-device';
+const WRONG_KEY = '合言葉が違う。打った字はそのまま残してある';
+
 /** 試合中（配役〜タイマー）は画面を消さない */
 const screenKeeper = createScreenKeeper();
 const inMatch = (stage: string | undefined) => stage === 'assigned' || stage === 'timer';
 
-if (isLab) {
+if (isDebug) {
+  // デバッグ台：PC の1画面に参加者のスマホを並べる（本番の部屋 main では開かない）
+  void import('./views/debug').then((m) => m.startDebugDesk(root, gameId));
+} else if (isLab) {
   startLab();
 } else if (isHost) {
-  // 主催者用の合言葉は URL の ?token= で一度渡せば、この端末に覚えさせて URL からは消す
+  // 主催者用の合言葉は、合言葉の欄に打つ（一度通ればこの端末が覚える）。URL の ?token= で渡してもいい（URL からは消す）
   const fromUrl = params.get('token');
   if (fromUrl) {
     storage.set('urafess:host-token', fromUrl);
@@ -56,10 +97,12 @@ if (isLab) {
   if (!token) showTokenForm();
   else startHost(token);
 } else {
+  // 背景の地図：参加者の画面の後ろに SFC の地図を敷く（?bg=off で消せる）
+  if (params.get('bg') !== 'off') mountBackdrop();
   const path = installPath();
   if (path === 'line' && escapeLine()) {
     // LINE が外のブラウザで開き直す。この画面はこのまま閉じられる
-  } else if (path) {
+  } else if (path && params.has('install')) {
     showInstall(path);
   } else {
     startPlayer();
@@ -71,8 +114,9 @@ registerServiceWorker();
 // ---------- 置き方の案内 ----------
 
 /**
- * ブラウザで開いた人には、入室の前にホーム画面への置き方を見せる（つなぐのは置いたあと＝アプリから開いたとき）。
- * 出さないとき：ホーム画面のアプリ・パソコン・試し部屋（?g=）・この画面で一度「このまま」を選んだあと
+ * QR やリンクから開いた人は、ブラウザのまますぐ入室する（置き方の案内は出さない。2026-11-16 本人の指示）。
+ * LINE の中で開いたときだけ、外のブラウザへ自動で開き直す（画面は出さない）。
+ * 案内を見たいときは URL に ?install を付ける。そのときも出さない：ホーム画面のアプリ・パソコン・試し部屋（?g=）・一度「このまま」を選んだあと
  */
 function installPath(): Exclude<InstallPath, 'installed' | 'desktop'> | null {
   const standalone =
@@ -149,18 +193,52 @@ function sessionSet(k: string, v: string): void {
 
 function startPlayer(): void {
   const client = makeClient({ kind: 'player' });
-  startUpdateChecks(() => !(client.state.phase === 'ready' && inMatch(client.state.game?.stage)));
+  // 救護の呼び出し中は、新しい版への読み込み直しもしない
+  let sos: SosScreen | null = null;
+  startUpdateChecks(() => !(client.state.phase === 'ready' && inMatch(client.state.game?.stage)) && !sos?.active());
+  // 自分のページ（ステータスと設定）。開いている間は、試合が始まるまでこちらを出す
+  let accountOpen = false;
+  const account = createAccount({
+    gameId,
+    identity: () => client.state.identity,
+    nameState: () => client.state.nameState,
+    renamed: (name) => client.setName(name),
+    forget: () => {
+      accountOpen = false;
+      client.forget();
+    },
+    close: () => {
+      accountOpen = false;
+    },
+  });
+  const openAccount = () => {
+    if (!client.state.identity) return;
+    accountOpen = true;
+    account.open();
+  };
   const join = createJoin({
     join: (name) => client.join(name),
     enter: () => client.enter(),
     forget: () => client.forget(),
     reclaim: () => client.reclaim(),
     backToName: (message) => client.backToName(message),
+    openAccount,
+    take: async (code) => {
+      const r = await callAccount<{ pid: string; key: string; num: number; name: string }>(gameId, 'POST', null, { op: 'take', code });
+      if (!r.ok) return errorText(r.error);
+      client.adopt(r.value);
+      return null;
+    },
+  }, {
+    href: `/host${gameId === 'main' ? '' : `?g=${gameId}`}`,
+    // 一度主催者で入ったスマホにだけ、右上に「主催者 HOST」を出す
+    visible: storage.get(HOST_DEVICE_KEY) === '1' || !!storage.get('urafess:host-token'),
   });
   // 入室画面が最後に出していた姿（「入っている…」の間も、押した画面のまま待つ）
   let entryMode: EntryMode = 'name';
   let askedPersist = false;
   const phone = createPhone();
+  phone.mine.addEventListener('click', openAccount);
   // 捕獲：逃走者のスマホは長押しの間3桁を鳴らし、鬼のスマホはマイクで聞く
   const emitter = new SoundEmitter();
   const listener = new SoundListener();
@@ -168,20 +246,64 @@ function startPlayer(): void {
   // 牢屋：牢屋の人はマイクで聞き、外の逃走者は「助ける」で鳴らす
   const jail = createJail({ client, emitter, listener });
   phone.slot.append(jail.el, capture.el);
+  // 配役の希望：次の配役の前（待合室・結果発表）に、逃走者／鬼の板を出す
+  const wish = createWish({ client });
+  phone.slot.append(wish.el);
   // ミッション（集合写真）：題と「写真を撮る」は長押しの上に、成功した写真は結果発表の間だけ真ん中に
+  // 走ると光る・全体の地図のセンサー（ミッションの「範囲」も、自分が中か外かをこの位置で見る）
+  const sensors = new Sensors();
   const mission = createMission({
     gameId,
     identity: () => client.state.identity,
     serverNow: () => client.serverNow() ?? Date.now(),
+    meetStart: (at) => client.meetStart(at),
+    meetEnd: (at) => client.meetEnd(at),
+    position: () => {
+      const p = sensors.position(Date.now());
+      return p ? { lat: p.lat, lon: p.lon } : null;
+    },
   });
   phone.slot.prepend(mission.card);
   phone.stage.prepend(mission.gallery);
   // 走ると光る：走っているかはこのスマホが決め、光っている間だけ位置を送る
-  const sensors = new Sensors();
-  const glow = createGlow({ sensors, root: phone.el });
+  const glow = createGlow({ sensors, root: phone.el, onDisqualified: () => client.disqualified(), onReported: () => client.reportedToJail() });
   phone.stage.append(glow.el);
+  // 救護の呼び出し（緊急ボタン）：入室したあとは、いつも右上に出る
+  sos = createSos({ client, sensors, gameId });
+  phone.el.append(sos.btn, sos.sheet);
+  // 配役のドラムロール：止めた（役を見た）配役の番号をこのスマホに覚えておく（開き直しても、もう一度は流さない）
+  const seenKey = `urafess:seen:${gameId}`;
+  let seenAssign = Number(safeGet(seenKey) ?? 0) || 0;
+  let seenSent = 0;
+  const drum = createDrum({
+    onTap: () => {
+      const id = client.state.game?.assignId ?? 0;
+      seenAssign = id;
+      safeSet(seenKey, String(id));
+    },
+  });
+  phone.el.append(drum.el);
+  // チャット：1行の帯は長押しの板のすぐ上、開いた板は真ん中の絵の場所（長押しの板は出したまま）
+  const chat = createChat({ client, sensors, root: phone.el });
+  phone.slot.before(chat.panel, chat.strip);
   const reporter = new RunReporter();
   let lastView: PhoneView | null = null;
+  // スマホの許可（動き・位置・マイク）：入室してすぐの1枚のバナーでまとめてもらう。ほかの場面では聞かない
+  /** いまマイクが要るか：鬼は配役〜ゲームの終わり、逃走者は牢屋の中 */
+  const wantMic = (v: PhoneView | null): boolean =>
+    !!v && ((v.role === '鬼' && !v.caught && v.step >= 1 && v.step <= 4) || v.rescue === 'help');
+  const perms = new Perms({
+    sensors,
+    listener,
+    unlockAudio: () => {
+      emitter.unlock();
+      listener.unlock();
+      chime.unlock();
+    },
+  });
+  const perm = createPerm(() => perms.request(wantMic(lastView)));
+  // 画面のいちばん上（段階バーより上）に、ほかの板と違う塗りの帯で出す：全員に入れてもらうため
+  phone.el.prepend(perm.el);
   let lastMatePos = 0;
   setInterval(() => {
     const view = lastView;
@@ -208,9 +330,17 @@ function startPlayer(): void {
     }
   }, 250);
   // 音は「画面に触れた直後」にしか出させてもらえない。長押しより前のタップで一度準備しておく
+  // 捕まったときの全員への知らせ（帯と確保の音。全員のスマホで同じ瞬間に出る）
+  const chime = new AnnounceChime();
+  const announce = createAnnounce(chime);
+  phone.el.append(announce.el);
+  // 本部の「前を向いて」（全員のスマホで同じ瞬間から流す。いちばん上に重ねる）
+  const lookup = createLookup(chime, () => client.serverNow() ?? Date.now());
+  document.body.append(lookup.el);
   const unlock = () => {
     emitter.unlock();
     listener.unlock();
+    chime.unlock();
   };
   document.addEventListener('pointerup', unlock, { capture: true, passive: true });
   document.addEventListener('click', unlock, { capture: true, passive: true });
@@ -253,6 +383,19 @@ function startPlayer(): void {
       askedPersist = true;
       void navigator.storage?.persist?.().catch(() => false);
     }
+    // 主催者に「名前を付け直させる」と言われた：試合中でも、付け直すまで自分のページ（名前を変える）を出す
+    if (s.identity && s.nameState === 'due' && !accountOpen) openAccount();
+    if (accountOpen) {
+      // 試合が始まった（今夜に入っている）・このスマホが名前を忘れた → 自分のページを閉じる
+      const inGame = s.phase === 'ready' && inMatch(s.game?.stage) && s.nameState !== 'due';
+      if (!s.identity || inGame) {
+        accountOpen = false;
+      } else {
+        show(account.el);
+        account.update(false);
+        return;
+      }
+    }
     const mode = entryModeOf(s.phase);
     if (mode || s.phase === 'joining') {
       if (mode) entryMode = mode;
@@ -265,23 +408,51 @@ function startPlayer(): void {
       });
       return;
     }
+    const sosReady = s.phase === 'ready' && !!s.game && !!s.me;
+    sos!.update(s.me?.sos, sosReady, s.online);
+    phone.el.classList.toggle('has-sos', sosReady);
     if (s.phase !== 'ready' || !s.game || !s.me) {
       show(phone.el);
       const waiting = connectingView(s.online);
       lastView = waiting;
+      phone.mine.hidden = true;
       phone.update(waiting);
       mission.update(null, null);
+      wish.update(waiting, s);
       glow.update(waiting, s, client.serverNow());
+      chat.update(null, s, Date.now());
+      perm.update(null);
       return;
     }
     show(phone.el);
-    const view = participantView(s.game, s.me, client.serverNow() ?? Date.now(), s.online);
+    phone.mine.hidden = inMatch(s.game.stage);
+    const serverNow = client.serverNow() ?? Date.now();
+    const view = participantView(s.game, s.me, serverNow, s.online, seenAssign === s.game.assignId);
     lastView = view;
     phone.update(view);
+    drum.update(view, s.me.assignId === s.game.assignId ? s.me.role : null);
+    // 役が画面に出たら、一度だけサーバーに知らせる（主催者の画面の「役が出た」）
+    const showing = !view.drum && s.me.role !== null && s.me.assignId === s.game.assignId && s.game.assignId > 0 && (s.game.stage === 'assigned' || s.game.stage === 'timer');
+    if (showing && seenSent !== s.game.assignId && client.seen(s.game.assignId)) seenSent = s.game.assignId;
+    {
+      // 古いサーバーは news を送らない（無ければ知らせなし）
+      const news = s.game.news ?? null;
+      const me = s.me;
+      const freeRunner = me.role === 'runner' && me.assignId === s.game.assignId && !me.removed && me.caught == null;
+      announce.update({ news, aboutMe: news !== null && me.newsAbout === news.seq, serverNow, freeRunner, busy: emitter.playing });
+    }
+    lookup.update(s.game.lookup ?? null);
     capture.update(view, s);
     mission.update(s.game, s.me);
     jail.update(view, s);
+    wish.update(view, s);
     glow.update(view, s, client.serverNow());
+    chat.update(view, s, client.serverNow() ?? Date.now());
+    // 許可のバナー：夜が終わったあとは出さない。許可があれば、マイクは要る場面で押さなくても開く
+    // 主催者に、まだ入っていない許可を知らせる（変わったときだけ送られる）
+    client.perm(perms.need());
+    perms.tick(wantMic(view));
+    perm.update(view.ended ? null : perms.banner(wantMic(view)));
     // 配役が出たら、音の部品を読み込み、自分の3桁の音を前もって作っておく（長押しの瞬間に間に合うように）
     if (s.me.code && s.me.code !== preparedCode) {
       preparedCode = s.me.code;
@@ -335,15 +506,20 @@ function startLab(): void {
 // ---------- 主催者 ----------
 
 function startHost(token: string): void {
-  const client = makeClient({ kind: 'host', token });
+  // 合言葉を変えたら、つなぎ直しとヘッダーも新しい合言葉を使う（mode は GameClient がつなぎ直すたびに読む）
+  const mode = { kind: 'host' as const, token };
+  const client = makeClient(mode);
+  // 合言葉に日本語が入っていると、そのままではヘッダーに載せられない（記録の保存と写真が送る前に失敗する）
+  const hostHeaders = { 'x-host-token': encodeHostKey(token) };
   startUpdateChecks(() => !inMatch(client.state.game?.stage));
-  const photos = createPhotoLoader(gameId, () => ({ 'x-host-token': token }));
+  const photos = createPhotoLoader(gameId, () => hostHeaders);
   // 走ると光る：主催者の画面の地図の真ん中（位置）と向き。主催者は光らない
   const sensors = new Sensors();
-  const host = createHost({
+  const hostActions: HostActions = {
     command: (op, extra) => client.command(op, extra),
+    chat: (to, text) => client.hostChat(to, text),
     downloadLog: async () => {
-      const res = await fetch(`/api/game/${gameId}/log`, { headers: { 'x-host-token': token }, cache: 'no-store' });
+      const res = await fetch(`/api/game/${gameId}/log`, { headers: hostHeaders, cache: 'no-store' });
       if (!res.ok) throw new Error(`log ${res.status}`);
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
@@ -354,23 +530,83 @@ function startHost(token: string): void {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
+    tailLog: async (after, tail) => {
+      try {
+        const q = after > 0 ? `after=${after}` : `tail=${tail}`;
+        const res = await fetch(`/api/game/${gameId}/log?format=lines&${q}`, { headers: hostHeaders, cache: 'no-store' });
+        return res.ok ? ((await res.json()) as LogLine[]) : null;
+      } catch {
+        return null;
+      }
+    },
     photo: (id) => photos.get(id),
     album: async () => {
-      const res = await fetch(`/api/game/${gameId}/photos`, { headers: { 'x-host-token': token }, cache: 'no-store' });
+      const res = await fetch(`/api/game/${gameId}/photos`, { headers: hostHeaders, cache: 'no-store' });
       if (!res.ok) throw new Error(`photos ${res.status}`);
       return res.json();
     },
-  }, sensors);
+    changeKey: async (value) => {
+      try {
+        const res = await fetch(`/api/game/${gameId}/key`, {
+          method: 'POST',
+          headers: { ...hostHeaders, 'content-type': 'application/json' },
+          body: JSON.stringify({ key: value }),
+          cache: 'no-store',
+        });
+        if (res.status === 204) {
+          mode.token = value;
+          hostHeaders['x-host-token'] = encodeHostKey(value);
+          storage.set('urafess:host-token', value);
+          return 'ok';
+        }
+        if (res.status === 403) return 'denied';
+        if (res.status === 400) return ((await res.json().catch(() => null)) as { error?: string } | null)?.error === 'long' ? 'long' : 'short';
+        return 'offline';
+      } catch {
+        return 'offline';
+      }
+    },
+  };
+  // 本部（新しい主催者画面）：前の画面は残してあり、この端末で切りかえる（/host?hq=1 でも本部になる）
+  if (params.get('hq') === '1') storage.set('urafess:hq', '1');
+  const useHQ = storage.get('urafess:hq') === '1';
+  const setHQ = (on: boolean) => {
+    if (on) storage.set('urafess:hq', '1');
+    else storage.remove('urafess:hq');
+    location.replace(location.pathname + (gameId === 'main' ? '' : `?g=${gameId}`));
+  };
+  const host = useHQ ? createHQ(hostActions, sensors, () => setHQ(false)) : createHost(hostActions, sensors);
+  if (!useHQ) {
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'ghost';
+    go.textContent = '新しい本部 HQ を試す';
+    go.addEventListener('click', () => setHQ(true));
+    host.el.querySelector('.host-head')?.after(go);
+  }
   root.replaceChildren(host.el);
+  // 主催者の画面にも全員への知らせを出す（確保の音も鳴る。音のために、どこかのタップで一度準備する）
+  const chime = new AnnounceChime();
+  const announce = createAnnounce(chime);
+  host.el.append(announce.el);
+  // 救護の呼び出し：画面のいちばん上にかぶせる（前の画面・本部のどちらでも）
+  const sosHost = createSosHost({ command: (op, extra) => client.command(op, extra) });
+  document.body.append(sosHost.el);
+  // 前を向いて：主催者の画面には全画面を出さず（「終わり」を押せなくなる）、浮かせたボタンだけ
+  const lookupBtn = createLookupButton((on) => hostActions.command('lookup', { on }));
+  host.el.append(lookupBtn.el);
+  document.addEventListener('pointerup', () => chime.unlock(), { capture: true, passive: true });
+  document.addEventListener('click', () => chime.unlock(), { capture: true, passive: true });
   loop(() => {
     const s = client.state;
     screenKeeper.set(inMatch(s.game?.stage));
     if (s.phase === 'denied') {
       screenKeeper.set(false);
       storage.remove('urafess:host-token');
-      showTokenForm('合言葉が違う。');
+      showTokenForm(WRONG_KEY, mode.token);
       return false;
     }
+    if (s.host && storage.get(HOST_DEVICE_KEY) !== '1') storage.set(HOST_DEVICE_KEY, '1');
     host.update({
       game: s.game,
       host: s.host,
@@ -379,29 +615,81 @@ function startHost(token: string): void {
       lastReject: s.lastReject,
       glow: s.glow,
       mates: s.mates,
+      chat: s.chat,
     });
+    sosHost.update(s.host?.sos, s.game, client.serverNow() ?? Date.now());
+    announce.update({ news: s.game?.news ?? null, aboutMe: false, serverNow: client.serverNow() ?? Date.now(), freeRunner: false, busy: false });
+    lookupBtn.update(s.game?.lookup ?? null);
   });
 }
 
-function showTokenForm(error?: string): void {
+
+/**
+ * 主催者の入口。合言葉は見える字で打つ（伏せ字の欄だと、スマホは日本語のキーボードに切り替えられない）。
+ * 空白・大文字小文字・全角半角はどう打っても合う。合っているのを確かめてから、この端末に覚えさせる
+ */
+function showTokenForm(error?: string, tried = ''): void {
   const el = document.createElement('main');
-  el.className = 'phone join';
+  el.className = 'phone join host-door';
   el.innerHTML = `
     <h1>主催者</h1>
     <form>
       <label for="token">主催者用の合言葉</label>
-      <input id="token" type="password" autocomplete="off" required>
-      <p class="error" ${error ? '' : 'hidden'}>${error ?? ''}</p>
+      <input id="token" name="token" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
+      <p class="note">空白・大文字小文字・全角半角は、どう打っても合う。一度入れば、このスマホが覚える</p>
+      <p class="error" role="alert" hidden></p>
       <button type="submit">入る</button>
-    </form>`;
-  el.querySelector('form')!.addEventListener('submit', (e) => {
+    </form>
+    <div class="spacer"></div>
+    <a class="quiet" href="/${gameId === 'main' ? '' : `?g=${gameId}`}">参加者の画面へ</a>`;
+  const input = el.querySelector('input')!;
+  const errorEl = el.querySelector('.error') as HTMLElement;
+  const submit = el.querySelector('button')!;
+  const showError = (message: string | null) => {
+    errorEl.hidden = !message;
+    errorEl.textContent = message ?? '';
+  };
+  input.value = tried;
+  showError(error ?? null);
+  let busy = false;
+  // 打ち直しはじめたら「違う」を消す
+  input.addEventListener('input', () => showError(null));
+  el.querySelector('form')!.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const value = (el.querySelector('input') as HTMLInputElement).value.trim();
-    if (!value) return;
-    storage.set('urafess:host-token', value);
-    location.reload();
+    const value = input.value.trim();
+    if (!value || busy) return;
+    busy = true;
+    submit.disabled = true;
+    submit.textContent = '確かめている…';
+    showError(null);
+    const verdict = await checkHostKey(value);
+    if (verdict === 'ok' || verdict === 'unknown') {
+      // unknown＝確かめる口が無いサーバー。前と同じく、つないでから決まる
+      storage.set('urafess:host-token', value);
+      location.reload();
+      return;
+    }
+    busy = false;
+    submit.disabled = false;
+    submit.textContent = '入る';
+    showError(verdict === 'wrong' ? WRONG_KEY : 'つながらない。電波を確かめて、もう一度「入る」を押す');
+    input.focus();
+    if (verdict === 'wrong') input.select();
   });
   root.replaceChildren(el);
+  setTimeout(() => input.focus(), 0);
+}
+
+/** 合言葉が合っているかをサーバーに聞く。覚える前に確かめるので、間違えても打った字が消えない */
+async function checkHostKey(value: string): Promise<'ok' | 'wrong' | 'offline' | 'unknown'> {
+  try {
+    const res = await fetch(`/api/game/${gameId}/key`, { headers: { 'x-host-token': encodeHostKey(value) }, cache: 'no-store' });
+    if (res.status === 204) return 'ok';
+    if (res.status === 403) return 'wrong';
+    return 'unknown';
+  } catch {
+    return 'offline';
+  }
 }
 
 // ---------- 共通 ----------

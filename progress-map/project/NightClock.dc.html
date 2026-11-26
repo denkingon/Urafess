@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>B' 夜の時計・表と裏</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+JP:wght@400;700;900&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes nowpulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,0.7)}70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.now-ring{animation:nowpulse 2.2s ease-out infinite}
+@keyframes spread{0%{transform:scale(0.04);opacity:0.6}100%{transform:scale(1);opacity:0}}
+@keyframes gather{0%{transform:scale(1);opacity:0}12%{opacity:0.32}100%{transform:scale(0.04);opacity:0.6}}
+.spread{animation:spread 6s linear infinite}
+.gather{animation:gather 6s linear infinite}
+.d2{animation-delay:-2s}
+.d3{animation-delay:-4s}
+</style>
+</helmet>
+<div style="position: relative; width: 1720px; height: 2280px; overflow: hidden; background: #101114; color: #ECECEA; font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, sans-serif">
+<div style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px; perspective: 2600px">
+<div style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px; transform-style: preserve-3d; transform-origin: 840px 780px; transform: rotateY({{flipDeg}}deg); transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1)">
+<div style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px; backface-visibility: hidden; -webkit-backface-visibility: hidden; pointer-events: {{omotePE}}">
+<svg width="1720" height="1470" viewBox="0 0 1720 1470" aria-hidden="true" style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px"><circle cx="840" cy="780" r="340" fill="none" stroke="#26282D" stroke-width="1"></circle><circle cx="840" cy="780" r="300" fill="none" stroke="#26282D" stroke-width="1"></circle><circle cx="840" cy="780" r="255" fill="none" stroke="#26282D" stroke-width="1"></circle><circle cx="840" cy="780" r="205" fill="none" stroke="#26282D" stroke-width="1"></circle><circle cx="840" cy="780" r="130" fill="none" stroke="#26282D" stroke-width="1"></circle><circle cx="840" cy="780" r="380" fill="none" stroke="#3A3D44" stroke-width="1" stroke-dasharray="3 6"></circle><circle cx="840" cy="780" r="628" fill="none" stroke="#4A4D54" stroke-width="1.5"></circle><path d="{{armsD}}" fill="none" stroke="#3E4148" stroke-width="1" stroke-dasharray="2 5"></path></svg>
+<div style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px; transform-origin: 840px 780px; transform: scaleX(-1); opacity: 0.16; pointer-events: none">
+<sc-for list="{{uraChars}}" as="uc" hint-placeholder-count="170"><span style="position: absolute; left: 0px; top: 0px; font-size: {{uc.fs}}px; line-height: 1; font-weight: {{uc.fw}}; color: {{uc.col}}; opacity: {{uc.op}}; white-space: pre; transform: translate({{uc.x}}px, {{uc.y}}px) translate(-50%, -50%); pointer-events: none">{{uc.c}}</span></sc-for>
+</div>
+<span class="gather" style="position: absolute; left: 212px; top: 152px; width: 1256px; height: 1256px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(236,236,234,0.5); pointer-events: none"></span>
+<span class="gather d2" style="position: absolute; left: 212px; top: 152px; width: 1256px; height: 1256px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(236,236,234,0.5); pointer-events: none"></span>
+<span class="gather d3" style="position: absolute; left: 212px; top: 152px; width: 1256px; height: 1256px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(236,236,234,0.5); pointer-events: none"></span>
+<span style="position: absolute; left: 850.4px; top: 120.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">召</span><span style="position: absolute; left: 871.6px; top: 121.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">集</span>
+<span style="position: absolute; left: 1075.7px; top: 168.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">集</span><span style="position: absolute; left: 1096.8px; top: 177.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">合</span>
+<span style="position: absolute; left: 1412.8px; top: 482.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">説</span><span style="position: absolute; left: 1422.3px; top: 502.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">明</span><span style="position: absolute; left: 1431.2px; top: 522.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">・</span><span style="position: absolute; left: 1439.4px; top: 543.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">チ</span><span style="position: absolute; left: 1446.8px; top: 564.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ー</span><span style="position: absolute; left: 1453.5px; top: 586.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ム</span><span style="position: absolute; left: 1459.5px; top: 607.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">分</span><span style="position: absolute; left: 1464.7px; top: 629.7px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">け</span>
+<span style="position: absolute; left: 1143.9px; top: 1339.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">イ</span><span style="position: absolute; left: 1123.2px; top: 1350.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ケ</span><span style="position: absolute; left: 1102.2px; top: 1360.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ロ</span><span style="position: absolute; left: 1080.7px; top: 1369.7px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ド</span>
+<span style="position: absolute; left: 428.4px; top: 1281.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">省</span><span style="position: absolute; left: 406.3px; top: 1263.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">反</span><span style="position: absolute; left: 385.0px; top: 1243.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">・</span><span style="position: absolute; left: 364.6px; top: 1223.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">果</span><span style="position: absolute; left: 345.1px; top: 1202.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">結</span>
+<span style="position: absolute; left: 311.9px; top: 1162.6px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">鬼</span><span style="position: absolute; left: 297.1px; top: 1142.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">し</span><span style="position: absolute; left: 283.0px; top: 1121.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">や</span><span style="position: absolute; left: 269.8px; top: 1099.6px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">増</span>
+<span style="position: absolute; left: 236.0px; top: 1033.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">表</span><span style="position: absolute; left: 227.2px; top: 1013.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">発</span><span style="position: absolute; left: 219.2px; top: 992.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">の</span><span style="position: absolute; left: 211.9px; top: 971.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">後</span><span style="position: absolute; left: 205.3px; top: 949.5px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">最</span>
+<span style="position: absolute; left: 193.5px; top: 902.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ス</span><span style="position: absolute; left: 189.6px; top: 881.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">イ</span><span style="position: absolute; left: 186.3px; top: 860.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ア</span><span style="position: absolute; left: 183.7px; top: 839.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">・</span><span style="position: absolute; left: 181.8px; top: 817.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">へ</span><span style="position: absolute; left: 180.5px; top: 796.5px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">タ</span><span style="position: absolute; left: 180.0px; top: 775.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ー</span><span style="position: absolute; left: 180.2px; top: 754.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">イ</span>
+<span style="position: absolute; left: 182.8px; top: 710.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">後</span>
+<span style="position: absolute; left: 350.9px; top: 330.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">台</span><span style="position: absolute; left: 370.9px; top: 309.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">土</span>
+<span style="position: absolute; left: 741.3px; top: 126.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">前</span>
+<sc-for list="{{stageChars}}" as="uc" hint-placeholder-count="16"><span style="position: absolute; left: 0px; top: 0px; font-size: {{uc.fs}}px; line-height: 1; font-weight: {{uc.fw}}; color: {{uc.col}}; opacity: {{uc.op}}; white-space: pre; transform: translate({{uc.x}}px, {{uc.y}}px) translate(-50%, -50%); pointer-events: none">{{uc.c}}</span></sc-for>
+<div onWheel="{{onWheel}}" style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px">
+<svg width="1720" height="1470" viewBox="0 0 1720 1470" aria-hidden="true" style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px; pointer-events: none"><path d="{{shapeD}}" fill="rgba(236,236,234,0.045)" stroke="rgba(236,236,234,0.30)" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+<sc-for list="{{gsegs}}" as="gs" hint-placeholder-count="9"><span style="position: absolute; left: 0px; top: 0px; width: {{gs.len}}px; height: 0px; border-top: 1.5px dashed {{gs.col}}; opacity: {{gs.op}}; transform-origin: 0 0; transform: translate({{gs.x}}px, {{gs.y}}px) rotate({{gs.rot}}deg); pointer-events: none"></span></sc-for>
+<sc-for list="{{ghosts}}" as="gh" hint-placeholder-count="9"><span style="position: absolute; left: 0px; top: 0px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 7px; border: 1.5px dashed {{gh.col}}; opacity: {{gh.op}}; transform: translate({{gh.x}}px, {{gh.y}}px) translate(-50%, -50%); pointer-events: none"></span></sc-for>
+<sc-for list="{{segs}}" as="g" hint-placeholder-count="2"><span style="position: absolute; left: 0px; top: 0px; width: {{g.len}}px; height: 0px; border-top: 1.5px dashed {{g.col}}; opacity: {{g.op}}; transform-origin: 0 0; transform: translate({{g.x}}px, {{g.y}}px) rotate({{g.rot}}deg); pointer-events: none"></span></sc-for>
+<sc-for list="{{tribs}}" as="tb" hint-placeholder-count="5"><span style="position: absolute; left: 0px; top: 0px; width: {{tb.len}}px; height: 0px; border-top: 1px solid {{tb.col}}; opacity: {{tb.op}}; transform-origin: 0 0; transform: translate({{tb.x}}px, {{tb.y}}px) rotate({{tb.rot}}deg); pointer-events: none"></span></sc-for>
+<sc-for list="{{trails}}" as="tr" hint-placeholder-count="2"><span style="position: absolute; left: 0px; top: 0px; width: 9px; height: 9px; box-sizing: border-box; border-radius: 5px; border: 1.5px solid {{tr.col}}; opacity: {{tr.op}}; transform: translate({{tr.x}}px, {{tr.y}}px) translate(-50%, -50%)"></span></sc-for>
+<sc-for list="{{tips}}" as="t" hint-placeholder-count="24"><span class="{{t.cls}}" style="position: absolute; left: 0px; top: 0px; width: 8px; height: 8px; border-radius: 4px; background: {{t.bg}}; opacity: {{t.op}}; transform: translate({{t.x}}px, {{t.y}}px) translate(-50%, -50%)"></span></sc-for>
+<sc-for list="{{chars}}" as="ch" hint-placeholder-count="180"><span style="position: absolute; left: 0px; top: 0px; font-size: {{ch.fs}}px; line-height: 1; font-weight: {{ch.fw}}; color: {{ch.col}}; opacity: {{ch.op}}; text-shadow: {{ch.glow}}; white-space: pre; transform: translate({{ch.x}}px, {{ch.y}}px) translate(-50%, -50%)">{{ch.c}}</span></sc-for>
+</div>
+<button type="button" onClick="{{toUra}}" aria-label="本番の夜を抜けて裏へ" style="position: absolute; left: 806px; top: 746px; width: 68px; height: 68px; box-sizing: border-box; border-radius: 34px; border: 1px solid #55585F; background: #101114; color: #ECECEA; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0px; font-family: inherit"><span style="font-size: 14px; line-height: 16px; font-weight: 900">本番</span><span style="font-size: 10px; line-height: 12px; color: #A3A3A0">抜けて裏へ</span></button>
+</div>
+<div style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #0C0D0F; pointer-events: {{uraPE}}">
+<svg width="1720" height="1470" viewBox="0 0 1720 1470" aria-hidden="true" style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px"><circle cx="840" cy="780" r="200" fill="none" stroke="rgba(236,236,234,0.22)" stroke-width="1" stroke-dasharray="2 7"></circle><circle cx="840" cy="780" r="320" fill="none" stroke="rgba(236,236,234,0.22)" stroke-width="1" stroke-dasharray="2 7"></circle><circle cx="840" cy="780" r="440" fill="none" stroke="rgba(236,236,234,0.22)" stroke-width="1" stroke-dasharray="2 7"></circle><circle cx="840" cy="780" r="600" fill="none" stroke="rgba(236,236,234,0.36)" stroke-width="1" stroke-dasharray="2 7"></circle><circle cx="840" cy="780" r="628" fill="none" stroke="#4A4D54" stroke-width="1.5"></circle><path d="{{armsUraD}}" fill="none" stroke="#3E4148" stroke-width="1" stroke-dasharray="2 5"></path></svg>
+<div style="position: absolute; left: 0px; top: 0px; width: 1720px; height: 1470px; transform-origin: 840px 780px; transform: scaleX(-1); opacity: 0.13; pointer-events: none">
+<sc-for list="{{chars}}" as="ch" hint-placeholder-count="180"><span style="position: absolute; left: 0px; top: 0px; font-size: {{ch.fs}}px; line-height: 1; font-weight: {{ch.fw}}; color: {{ch.col}}; white-space: pre; transform: translate({{ch.x}}px, {{ch.y}}px) translate(-50%, -50%)">{{ch.c}}</span></sc-for>
+</div>
+<span class="spread" style="position: absolute; left: 212px; top: 152px; width: 1256px; height: 1256px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(236,236,234,0.6); pointer-events: none"></span>
+<span class="spread d2" style="position: absolute; left: 212px; top: 152px; width: 1256px; height: 1256px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(236,236,234,0.6); pointer-events: none"></span>
+<span class="spread d3" style="position: absolute; left: 212px; top: 152px; width: 1256px; height: 1256px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(236,236,234,0.6); pointer-events: none"></span>
+<span style="position: absolute; left: 788.4px; top: 121.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">召</span><span style="position: absolute; left: 809.6px; top: 120.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">集</span>
+<span style="position: absolute; left: 563.2px; top: 177.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">集</span><span style="position: absolute; left: 584.3px; top: 168.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">合</span>
+<span style="position: absolute; left: 195.3px; top: 629.7px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">け</span><span style="position: absolute; left: 200.5px; top: 607.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">分</span><span style="position: absolute; left: 206.5px; top: 586.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ム</span><span style="position: absolute; left: 213.2px; top: 564.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ー</span><span style="position: absolute; left: 220.6px; top: 543.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">チ</span><span style="position: absolute; left: 228.8px; top: 522.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">・</span><span style="position: absolute; left: 237.7px; top: 502.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">明</span><span style="position: absolute; left: 247.2px; top: 482.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">説</span>
+<span style="position: absolute; left: 579.3px; top: 1369.7px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">イ</span><span style="position: absolute; left: 557.8px; top: 1360.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ケ</span><span style="position: absolute; left: 536.8px; top: 1350.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ロ</span><span style="position: absolute; left: 516.1px; top: 1339.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ド</span>
+<span style="position: absolute; left: 1314.9px; top: 1202.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">省</span><span style="position: absolute; left: 1295.4px; top: 1223.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">反</span><span style="position: absolute; left: 1275.0px; top: 1243.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">・</span><span style="position: absolute; left: 1253.7px; top: 1263.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">果</span><span style="position: absolute; left: 1231.6px; top: 1281.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">結</span>
+<span style="position: absolute; left: 1390.2px; top: 1099.6px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">増</span><span style="position: absolute; left: 1377.0px; top: 1121.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">や</span><span style="position: absolute; left: 1362.9px; top: 1142.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">し</span><span style="position: absolute; left: 1348.1px; top: 1162.6px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">鬼</span>
+<span style="position: absolute; left: 1454.7px; top: 949.5px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">最</span><span style="position: absolute; left: 1448.1px; top: 971.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">後</span><span style="position: absolute; left: 1440.8px; top: 992.3px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">の</span><span style="position: absolute; left: 1432.8px; top: 1013.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">発</span><span style="position: absolute; left: 1424.0px; top: 1033.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">表</span>
+<span style="position: absolute; left: 1479.8px; top: 754.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">イ</span><span style="position: absolute; left: 1480.0px; top: 775.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ー</span><span style="position: absolute; left: 1479.5px; top: 796.5px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">タ</span><span style="position: absolute; left: 1478.2px; top: 817.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">へ</span><span style="position: absolute; left: 1476.3px; top: 839.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">・</span><span style="position: absolute; left: 1473.7px; top: 860.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ア</span><span style="position: absolute; left: 1470.4px; top: 881.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">イ</span><span style="position: absolute; left: 1466.5px; top: 902.0px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">ス</span>
+<span style="position: absolute; left: 1477.2px; top: 710.2px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">後</span>
+<span style="position: absolute; left: 1289.1px; top: 309.9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">土</span><span style="position: absolute; left: 1309.1px; top: 330.8px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">台</span>
+<span style="position: absolute; left: 918.7px; top: 126.1px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; font-weight: 700; color: #8A8D93">前</span>
+<sc-for list="{{uraNames}}" as="uc" hint-placeholder-count="50"><span style="position: absolute; left: 0px; top: 0px; font-size: {{uc.fs}}px; line-height: 1; font-weight: {{uc.fw}}; color: {{uc.col}}; opacity: {{uc.op}}; white-space: pre; transform: translate({{uc.x}}px, {{uc.y}}px) translate(-50%, -50%); pointer-events: none">{{uc.c}}</span></sc-for>
+<sc-for list="{{uraChars}}" as="uc" hint-placeholder-count="170"><span style="position: absolute; left: 0px; top: 0px; font-size: {{uc.fs}}px; line-height: 1; font-weight: {{uc.fw}}; color: {{uc.col}}; opacity: {{uc.op}}; white-space: pre; transform: translate({{uc.x}}px, {{uc.y}}px) translate(-50%, -50%); pointer-events: none">{{uc.c}}</span></sc-for>
+<button type="button" onClick="{{toOmote}}" aria-label="表に戻る" style="position: absolute; left: 806px; top: 746px; width: 68px; height: 68px; box-sizing: border-box; border-radius: 34px; border: 1px solid #ECECEA; background: #ECECEA; color: #101114; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0px; font-family: inherit"><span style="font-size: 13px; line-height: 15px; font-weight: 900">本番の夜</span><span style="font-size: 10px; line-height: 12px">表へ戻る</span></button>
+</div>
+</div>
+</div>
+<sc-if value="{{isOmote}}" hint-placeholder-val="{{ true }}"><div style="position: absolute; left: 64px; top: 44px; display: flex; flex-direction: column; gap: 4px; pointer-events: none"><span style="font-size: 40px; line-height: 48px; font-weight: 900; letter-spacing: 0.02em">夜の時計</span><span style="font-size: 18px; line-height: 24px; font-weight: 700; color: #A3A3A0">表 ─ その時間帯のために準備しているもの（11/15）</span></div><div style="position: absolute; left: 64px; top: 150px; width: 400px; display: flex; flex-direction: column; gap: 12px; pointer-events: none"><span style="font-size: 12px; line-height: 16px; color: #A3A3A0">角度＝当日の流れ（縁の名前から、渦の腕に沿って中心へ）　中心に近いほど仕上がり　中心を抜けると裏へ</span><span style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; line-height: 20px; font-weight: 700"><span style="color: {{kabe}}">壁突破</span><span style="color: {{hako}}">箱庭建築</span><span style="color: {{yume}}">夢・妄想・神</span><span style="color: {{gu}}">物理</span></span><span style="display: flex; align-items: baseline; gap: 14px; color: #ECECEA"><span style="font-size: 28px; line-height: 32px; font-weight: 900">無いと開けない</span><span style="font-size: 24px; line-height: 32px; font-weight: 700">核</span><span style="font-size: 17px; line-height: 32px; font-weight: 700">支える</span></span><span style="font-size: 15px; line-height: 20px; font-weight: 700; color: #FFFFFF; text-shadow: 0 0 10px rgba(255,255,255,0.55), 0 0 26px rgba(255,255,255,0.22)">光る＝その日に手を入れた</span><span style="display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; color: #ECECEA"><span style="flex: none; width: 14px; height: 14px; box-sizing: border-box; border-radius: 7px; border: 1.5px dashed #ECECEA"></span>点線の○＝これから行きたい段階</span><span style="display: flex; flex-direction: column; gap: 1px; color: #ECECEA"><span style="font-size: 17px; line-height: 20px; font-weight: 700">大きい流れ</span><span style="font-size: 12px; line-height: 15px; font-weight: 700; opacity: 0.7">合流したもの＝もう単独では動かない</span></span><span style="font-size: 15px; line-height: 20px; font-weight: 700; color: #ECECEA; opacity: 0.4">うっすら反転した字＝その時間帯の真裏にあるもの</span><span style="font-size: 12px; line-height: 16px; color: #A3A3A0">最初の回は多くても50人ほど（11/05）</span></div></sc-if>
+<sc-if value="{{isUra}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 64px; top: 44px; display: flex; flex-direction: column; gap: 4px; pointer-events: none"><span style="font-size: 40px; line-height: 48px; font-weight: 900; letter-spacing: 0.02em">夜の時計の裏</span><span style="font-size: 18px; line-height: 24px; font-weight: 700; color: #A3A3A0">裏 ─ その時間帯が残していくもの</span></div><div style="position: absolute; left: 64px; top: 150px; width: 400px; display: flex; flex-direction: column; gap: 10px; pointer-events: none"><span style="font-size: 12px; line-height: 16px; color: #A3A3A0">角度＝表と同じ時間帯（裏から見るので逆回り）　中心から外へ＝届いた範囲：いた人 → イータ → SFC → 世界</span><span style="font-size: 17px; line-height: 22px; font-weight: 900; color: #ECECEA">濃い字＝これまでの夜でもう残っている</span><span style="font-size: 17px; line-height: 22px; font-weight: 700; color: #ECECEA; opacity: 0.55">薄い字＝今回つくるつもり</span><span style="font-size: 17px; line-height: 22px; font-weight: 700; color: #6E7177">灰色＝まだ空いている</span><span style="font-size: 15px; line-height: 20px; font-weight: 700; color: #ECECEA; opacity: 0.4">うっすら反転した字＝表で準備しているもの</span><span style="font-size: 12px; line-height: 16px; color: #A3A3A0">中心（本番の夜）と縁（世界＝次の妄想）は、表と裏の縫い目</span></div></sc-if>
+<div style="position: absolute; left: 1468px; top: 48px; display: flex; gap: 8px"><button type="button" onClick="{{toOmote}}" style="min-width: 72px; height: 44px; padding: 0px 14px; box-sizing: border-box; background: #101114; border-radius: 22px; font-size: 15px; font-weight: 900; cursor: pointer; font-family: inherit; color: {{omoteBtn}}; border: 1px solid {{omoteBd}}">表</button><button type="button" onClick="{{toUra}}" style="min-width: 72px; height: 44px; padding: 0px 14px; box-sizing: border-box; background: #101114; border-radius: 22px; font-size: 15px; font-weight: 900; cursor: pointer; font-family: inherit; color: {{uraBtn}}; border: 1px solid {{uraBd}}">裏</button></div>
+<div data-part="plans" style="position: absolute; left: 64px; top: 1800px; width: 1592px; pointer-events: none"><div style="display: flex; align-items: baseline; gap: 14px; border-top: 1px solid #2A2C31; padding-top: 14px; margin-bottom: 14px"><span style="font-size: 20px; line-height: 24px; font-weight: 900; color: #ECECEA">これから</span><span style="font-size: 12px; line-height: 16px; color: #A3A3A0">会話から拾ったやりたいこと。本番は 11/17（火）の想定。順番は未定。└ ＝合流したもの（合流先の下に並ぶ）</span></div><div style="display: flex; gap: 40px; align-items: flex-start"><div style="flex: 1 1 0px; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{plansA}}" as="pl" hint-placeholder-count="6"><span style="padding-left: {{pl.pad}}px; font-size: {{pl.fs}}px; line-height: 19px; color: #C9C9C5"><b style="color: {{pl.col}}">{{pl.n}}</b>　{{pl.p}}</span></sc-for></div><div style="flex: 1 1 0px; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{plansB}}" as="pl" hint-placeholder-count="6"><span style="padding-left: {{pl.pad}}px; font-size: {{pl.fs}}px; line-height: 19px; color: #C9C9C5"><b style="color: {{pl.col}}">{{pl.n}}</b>　{{pl.p}}</span></sc-for></div><div style="flex: 1 1 0px; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{plansC}}" as="pl" hint-placeholder-count="6"><span style="padding-left: {{pl.pad}}px; font-size: {{pl.fs}}px; line-height: 19px; color: #C9C9C5"><b style="color: {{pl.col}}">{{pl.n}}</b>　{{pl.p}}</span></sc-for></div></div><span data-part="plans-end" style="display: none"></span></div>
+<div style="position: absolute; left: 64px; top: 1484px; width: 1592px; display: flex; align-items: flex-start; gap: 40px"><div style="flex: none; width: 340px; display: flex; flex-direction: column; gap: 8px"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace, 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, sans-serif; font-size: {{dateFs}}px; line-height: 96px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap">{{dateStr}}</span><span style="font-size: 17px; line-height: 25px; font-weight: 700">{{caption}}</span></div><div style="flex: none; width: 780px; display: flex; flex-direction: column; gap: 2px"><div style="position: relative; width: 780px; height: 150px"><span style="position: absolute; left: {{todayX}}px; top: 0px; transform: translateX(-50%); font-size: 11px; line-height: 14px; font-weight: 700; color: #FFFFFF; pointer-events: none">今日</span><span style="position: absolute; left: {{todayX}}px; top: 16px; width: 2px; height: 72px; background: #FFFFFF; opacity: 0.8; pointer-events: none"></span><span style="position: absolute; left: {{futX}}px; top: 0px; width: {{futW}}px; text-align: right; font-size: 11px; line-height: 14px; color: #A3A3A0; pointer-events: none">日付未定</span><span style="position: absolute; left: {{futX}}px; top: 63px; width: {{futW}}px; height: 0px; border-top: 2px dashed #8E8E8A; pointer-events: none"></span><sc-for list="{{days}}" as="dy" hint-placeholder-count="31"><span style="position: absolute; left: {{dy.x}}px; top: 36px; width: 1px; height: 4px; background: #34373E"></span></sc-for><sc-for list="{{ticks}}" as="tk" hint-placeholder-count="7"><span style="position: absolute; left: {{tk.x}}px; top: {{tk.top}}px; width: 3px; height: {{tk.h}}px; margin-left: -1px; background: {{tk.bar}}"></span></sc-for><label for="t-range" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">日付</label><input id="t-range" type="range" min="0" max="{{end}}" step="0.05" value="{{tStr}}" onChange="{{onRange}}" style="position: absolute; left: 0px; top: 42px; width: 780px; height: 44px; margin: 0px; accent-color: #ECECEA; cursor: pointer"><sc-for list="{{ticks}}" as="tk" hint-placeholder-count="7"><button type="button" onClick="{{tk.go}}" style="position: absolute; left: {{tk.x}}px; top: 86px; transform: translateX(-50%); min-width: {{tk.w}}px; min-height: 40px; padding: 0px; background: none; border: 0px; color: {{tk.col}}; font-family: 'IBM Plex Mono', ui-monospace, monospace, 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, sans-serif; font-size: 12px; letter-spacing: -0.3px; font-weight: {{tk.fw}}; cursor: pointer">{{tk.d}}</button></sc-for><span style="position: absolute; left: 9px; top: 128px; font-size: 12px; line-height: 16px; color: #8E8E8A">10月</span><span style="position: absolute; left: {{m11X}}px; top: 128px; font-size: 12px; line-height: 16px; color: #8E8E8A">11月</span></div><div style="display: flex; align-items: center; gap: 10px"><button type="button" aria-label="前の動きへ" onClick="{{prev}}" style="flex: none; width: 44px; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #1C1E23; border: 1px solid #34373E; border-radius: 8px; color: #ECECEA; cursor: pointer; padding: 0px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 L6 9 L11 14"></path></svg></button><button type="button" aria-label="次の動きへ" onClick="{{next}}" style="flex: none; width: 44px; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #1C1E23; border: 1px solid #34373E; border-radius: 8px; color: #ECECEA; cursor: pointer; padding: 0px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 L12 9 L7 14"></path></svg></button><button type="button" aria-label="{{playLabel}}" onClick="{{togglePlay}}" style="flex: none; width: 44px; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #1C1E23; border: 1px solid #34373E; border-radius: 8px; color: #ECECEA; cursor: pointer; padding: 0px"><sc-if value="{{notPlaying}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4 L14 9 L6 14 Z"></path></svg></sc-if><sc-if value="{{playing}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5 L6 13 M12 5 L12 13"></path></svg></sc-if></button><span style="font-size: 13px; line-height: 18px; color: #8E8E8A">1日ずつ一直線。今日より先は「これから」：日付未定のやりたいことへ動く</span></div></div><div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 8px"><span style="font-size: 12px; line-height: 16px; color: #A3A3A0">{{logHead}}</span><sc-for list="{{log}}" as="l" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; line-height: 16px; color: #A3A3A0">{{l.k}}</span><span style="font-size: 15px; line-height: 22px; font-weight: 700; color: #ECECEA">{{l.v}}</span></div></sc-for></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kabe": {"editor": "color", "default": "#FF8A3D", "section": "4軸の色"}, "hako": {"editor": "color", "default": "#3FD0A0", "section": "4軸の色"}, "yume": {"editor": "color", "default": "#A98BFF", "section": "4軸の色"}, "gu": {"editor": "color", "default": "#F2D74B", "section": "4軸の色"}, "motion": {"editor": "enum", "options": ["当日だけ動く", "日付の間を直線で"], "default": "当日だけ動く", "section": "時間"}, "twist": {"editor": "range", "default": 0.6, "min": -1.2, "max": 1.2, "step": 0.05, "section": "ねじり（0 でまっすぐ）"}, "$preview": {"width": 1720, "height": 2280}}'>
+class Component extends DCLogic {
+  componentWillUnmount() { this.stop(); }
+  stop() { if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } }
+  data() { return {"end": 45, "today": 39, "events": [{"day": 0, "d": "10/07", "t": "編集台をつくり、課題が並んだ"}, {"day": 7, "d": "10/14", "t": "アプリの設計書・vision・一元管理"}, {"day": 15, "d": "10/22", "t": "スマホ連鎖の計画書"}, {"day": 28, "d": "11/04", "t": "根幹が動いた。書体・ピクト・Wi-Fi調査・設計の方針"}, {"day": 29, "d": "11/05", "t": "実機2台で合格。最初の回は50人まで。ホーム画面に置けるように"}, {"day": 30, "d": "11/06", "t": "捕獲の記録が本番に。夜に16人で4ラウンド。組織図・救護の呼び出し・ルールのアニメ・見た目の組み直しが始まった"}, {"day": 31, "d": "11/07", "t": "名簿・走ると光る・作り直した画面・牢屋と解放・全体の地図が本番に。書体に英小文字"}, {"day": 35, "d": "11/11", "t": "ミッション（集合写真）が本番に"}, {"day": 36, "d": "11/12", "t": "回し方を調べ、偽の群衆が手元で動いた。写真の成功で牢屋の人も出る。遊ぶ範囲が本番に"}, {"day": 38, "d": "11/14", "t": "主催者の入口・自分のページ・背景の地図・配役の希望が本番に。本部の絵・プレの2案・ドラムロールの試作"}, {"day": 39, "d": "11/15", "t": "本部・牢屋の場所・範囲の縮小と失格・チャット・司令塔・合流と範囲のミッション・確保の知らせ・ドラムロール・夜の予定のパレットが本番に。人集めを組で誘う形へ"}, {"day": 45, "d": "これから", "t": "本番は 11/17（火）の想定。会話から拾ったやりたいこと（順番は未定）", "future": true}], "stageName": ["妄想", "問い", "決定", "試作", "実地", "本番"], "items": [{"n": "告知・集客", "a": -87.27, "t": 0, "x": "gu", "s": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2], "now": [0, 10], "plan": "時刻・集合場所・札を何枚、誰に渡すかを決める"}, {"n": "3人で1枚の札", "a": -79.04, "t": 1, "x": "gu", "s": [null, null, null, null, null, null, null, null, null, null, 3, 3], "now": [10], "plan": "「誰が来るか見える」ページと電子チケットをアプリの中に作る"}, {"n": "スマホ連鎖", "a": -72.41, "t": 2, "x": "kabe", "s": [null, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], "now": [1, 2], "plan": null}, {"n": "入場の儀式", "a": -66.78, "t": 1, "x": "yume", "s": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "now": [0], "plan": null}, {"n": "ホーム画面アプリ化", "a": -63.4, "t": 2, "x": "kabe", "s": [null, null, null, null, 3, 3, 3, 3, 3, 3, 3, 3], "now": [4, 5], "plan": null, "m": {"into": 9, "at": 5, "side": -1, "slot": 1, "k": 1}}, {"n": "名簿", "a": -59.2, "t": 2, "x": "kabe", "s": [null, null, null, null, null, 1, 3, 3, 3, 3, 3, 3], "now": [5, 6], "plan": "iPhone のホーム画面のアプリで、名前のボタンから入れるか確かめる", "m": {"into": 9, "at": 6, "side": -1, "slot": 2, "k": 3}}, {"n": "ルールのアニメ", "a": -55.0, "t": 2, "x": "gu", "s": [null, null, null, null, null, 3, 3, 3, 3, 3, 3, 3], "now": [5, 11], "plan": "本人の指摘で直してから、参加者へ出す"}, {"n": "プレ（練習ラウンド）", "a": -48.37, "t": 1, "x": "gu", "s": [null, null, null, null, null, null, null, null, null, 1, 1, 2], "now": [9, 11], "plan": "長さ（3〜10分のどこか）と、結果を本編に持ち越すかを決める"}, {"n": "通信（Wi-Fi調査）", "a": -44.39, "t": 2, "x": "kabe", "s": [null, null, null, 2, 2, 2, 2, 2, 2, 2, 2, 2], "now": [3], "plan": null, "m": {"into": 9, "at": 3, "side": -1, "slot": 0, "k": 0}}, {"n": "アプリの根幹", "a": -19.38, "t": 1, "x": "kabe", "s": [null, 1, 1, 3, 3, 4, 4, 4, 4, 4, 4, 4], "now": [1, 3, 4, 5, 6, 7, 8, 9, 10, 11], "plan": "本物のスマホで、音・名簿・光・牢屋・確保の音・チャットを試す（どれも本物ではまだ）。偽の群衆で回して直す"}, {"n": "配役の希望・指名", "a": 8.59, "t": 2, "x": "hako", "s": [null, null, null, null, null, null, null, null, null, 3, 3, 3], "now": [9, 10], "plan": null}, {"n": "ドラムロール", "a": 16.85, "t": 1, "x": "yume", "s": [null, null, null, null, null, null, null, null, null, 3, 3, 3], "now": [9, 10], "plan": "全員同時とタップ、本番でどちらを使うか切り替えて比べる"}, {"n": "タッチ判定", "a": 22.56, "t": 1, "x": "kabe", "s": [null, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3], "now": [1, 5, 6], "plan": "11/6 の夜、音で記録できたのは捕獲12件のうち2件。本物2台で /lab の針を見て切り分ける", "m": {"into": 9, "at": 5, "side": 1, "slot": 0, "k": 2}}, {"n": "走ると光る", "a": 28.27, "t": 1, "x": "hako", "s": [null, null, null, 0, 0, 0, 3, 3, 3, 3, 3, 3], "now": [3, 5, 6], "plan": "判定の数字（テンポ・強さ）を /lab?k=run で試して決める", "m": {"into": 9, "at": 6, "side": 1, "slot": 1, "k": 4}}, {"n": "全体の地図", "a": 33.23, "t": 2, "x": "kabe", "s": [null, null, null, null, null, null, 3, 3, 3, 3, 3, 3], "now": [6], "plan": "仲間が固まると名前が重なって読めないのを直す", "m": {"into": 9, "at": 6, "side": 1, "slot": 2, "k": 5}}, {"n": "遊ぶ範囲と縮小", "a": 38.18, "t": 1, "x": "hako", "s": [null, null, null, null, null, null, null, null, 3, 3, 3, 3], "now": [8, 10], "plan": "縮む線に歩いて間に合うか、夜の屋外で試す"}, {"n": "牢屋と解放", "a": 47.7, "t": 1, "x": "hako", "s": [null, null, null, null, null, null, 3, 3, 3, 3, 3, 3], "now": [6, 8, 10], "plan": "牢屋の人の iPhone が「助ける」音を拾えるか、本物2台で試す"}, {"n": "確保の知らせ", "a": 55.96, "t": 2, "x": "hako", "s": [null, null, null, null, null, 2, 2, 2, 2, 3, 3, 3], "now": [5, 9, 10], "plan": "iPhone で確保の音が鳴るか、音で隠れ場所がどれくらいばれるか試す"}, {"n": "アプリの見た目", "a": 64.21, "t": 1, "x": "yume", "s": [null, null, null, null, null, 3, 3, 3, 3, 3, 3, 3], "now": [5, 6, 8, 9, 11], "plan": "俺の目が入った状態で直す（いまの値は Claude の既定。見本帳と台本で見て、動きもまとめて決める）"}, {"n": "背景の地図", "a": 73.54, "t": 2, "x": "yume", "s": [null, null, null, null, null, null, null, null, 3, 3, 3, 3], "now": [8, 9], "plan": null, "m": {"into": 18, "at": 9, "side": 1, "slot": 0, "k": 0}}, {"n": "ミッション", "a": 81.05, "t": 1, "x": "hako", "s": [null, null, null, null, null, null, 3, 3, 3, 3, 3, 3], "now": [6, 7, 8, 10], "plan": "合流・範囲の成功で、牢屋から出す以外に何が得られるか決める（勝ち負け・王・次のミーム）"}, {"n": "チャット", "a": 90.57, "t": 1, "x": "hako", "s": [null, null, null, null, null, null, null, null, null, null, 3, 3], "now": [10], "plan": "走りながら片手で押せるか、本物のスマホで試す"}, {"n": "3勢力ルール", "a": 100.09, "t": 1, "x": "hako", "s": [null, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3], "now": [1, 3, 5, 11], "plan": "協力と裏切り・王が座を失う、をルールに書く（2試合目に王が入る形も）"}, {"n": "司令塔", "a": 109.61, "t": 1, "x": "hako", "s": [null, null, null, null, null, null, null, null, null, null, 3, 3], "now": [10], "plan": "鬼の司令塔をどう落とすか決める（いまは落ちない）"}, {"n": "救助隊・メディック", "a": 116.11, "t": 1, "x": "hako", "s": [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1], "now": [0, 3, 5], "plan": "衛生兵・救助隊が何をできる役かを決める"}, {"n": "リスク対策", "a": 123.09, "t": 0, "x": "gu", "s": [null, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2], "now": [5], "plan": null}, {"n": "救護の呼び出し", "a": 131.73, "t": 1, "x": "gu", "s": [null, null, null, null, null, 2, 2, 2, 2, 2, 2, 2], "now": [5], "plan": "入室で何を聞くか決める（手当ができるか・今夜呼んでいいか）", "m": {"into": 25, "at": 5, "side": 1, "slot": 0, "k": 0}}, {"n": "再集合", "a": 137.5, "t": 1, "x": "gu", "s": [null, null, null, 1, 1, 1, 1, 1, 1, 1, 1, 2], "now": [3, 11], "plan": "隠れていた人が出てくる所を、広場から見えるようにする"}, {"n": "作者が王になる", "a": 145.14, "t": 1, "x": "yume", "s": [null, null, null, null, null, 2, 2, 2, 2, 2, 2, 2], "now": [5], "plan": "2試合目を増やし鬼のままにするか、王が入るとどうなるか決める"}, {"n": "次の試合へのミーム", "a": 152.82, "t": 1, "x": "yume", "s": [null, null, null, 0, 0, 0, 0, 0, 0, 0, 0, 0], "now": [3], "plan": null}, {"n": "フィナーレ", "a": 167.36, "t": 1, "x": "yume", "s": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "now": [0], "plan": null}, {"n": "あの夜いた証明", "a": 174.85, "t": 1, "x": "yume", "s": [null, null, null, 1, 1, 1, 1, 2, 2, 3, 3, 3], "now": [3, 7, 9], "plan": "自分のページに写真も出す（いまは来た夜・役・捕獲の数）"}, {"n": "カメラ・世界向け動画", "a": 185.28, "t": 2, "x": "yume", "s": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "now": [0], "plan": null}, {"n": "urafess-vision", "a": 189.49, "t": 2, "x": "yume", "s": [null, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "now": [1], "plan": null}, {"n": "編集パレット", "a": 196.49, "t": 2, "x": "gu", "s": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "now": [0, 3], "plan": null}, {"n": "ピクトグラム", "a": 204.74, "t": 1, "x": "yume", "s": [null, null, null, 3, 3, 3, 3, 3, 3, 3, 3, 3], "now": [3, 4, 5, 11], "plan": "第三勢力が出てくる絵（追う・捕まえる・配役）と、衛生兵の役の絵を描く"}, {"n": "一元管理", "a": 209.31, "t": 2, "x": "none", "s": [null, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5], "now": [1, 5], "plan": null}, {"n": "ハラハラ／ヌクヌク", "a": 214.27, "t": 1, "x": "yume", "s": [null, null, null, 3, 3, 3, 3, 3, 3, 3, 3, 3], "now": [3], "plan": null}, {"n": "URAJI 裏字", "a": 223.79, "t": 1, "x": "yume", "s": [null, null, null, 3, 3, 3, 3, 3, 3, 3, 3, 3], "now": [3, 5, 6, 8, 11], "plan": "新字の形を変える"}, {"n": "組織図", "a": 231.43, "t": 1, "x": "gu", "s": [null, null, null, null, null, 2, 2, 2, 2, 2, 2, 2], "now": [5], "plan": "祭りのあとの進行・管制・再集合を誰が持つか決める"}, {"n": "本部とデッキ", "a": 239.08, "t": 1, "x": "gu", "s": [null, null, null, null, null, null, null, null, null, 3, 3, 3], "now": [9, 10, 11], "plan": "夜の予定のパレット（11/15 に本番へ）で、当日の夜を前もって組む"}, {"n": "偽の群衆", "a": 248.6, "t": 1, "x": "kabe", "s": [null, null, null, null, null, null, null, null, 3, 3, 3, 4], "now": [8, 11], "plan": "リポジトリに上げて、自分の iPhone で触れるようにする"}, {"n": "回し方", "a": 258.12, "t": 1, "x": "kabe", "s": [null, null, null, null, null, null, null, null, 2, 2, 2, 3], "now": [8, 11], "plan": "見本帳と台本を作る（本物の画面を全部並べ、止めて・戻して見る）"}, {"n": "KICとの交渉", "a": 262.15, "t": 2, "x": "kabe", "s": [null, null, null, 1, 1, 1, 1, 1, 1, 1, 1, 1], "now": [3], "plan": null, "m": {"into": 44, "at": 3, "side": -1, "slot": 0, "k": 0}}, {"n": "会場・大学との交渉", "a": 266.84, "t": 0, "x": "kabe", "s": ["u", "u", "u", "u", "u", "u", "u", "u", "u", "u", "u", "u"], "now": [], "plan": null}], "twist": 0.6, "secs": [-90.0, -70.47, -57.75, 19.89, 133.2, 139.94, 154.66, 169.44, 177.89, 186.74, 261.16], "stages": [{"txt": "妄想", "a": 159.63, "R": 340, "fs": 13, "col": "#7A7D83", "fw": 400, "op": 1}, {"txt": "問い", "a": 159.63, "R": 300, "fs": 13, "col": "#7A7D83", "fw": 400, "op": 1}, {"txt": "決定", "a": 159.63, "R": 255, "fs": 13, "col": "#7A7D83", "fw": 400, "op": 1}, {"txt": "試作", "a": 159.63, "R": 205, "fs": 13, "col": "#7A7D83", "fw": 400, "op": 1}, {"txt": "実地", "a": 159.63, "R": 130, "fs": 13, "col": "#7A7D83", "fw": 400, "op": 1}, {"txt": "段階不明", "a": 159.63, "R": 380, "fs": 13, "col": "#7A7D83", "fw": 400, "op": 1}], "ura": [{"txt": "裏フェスグループLINE", "a": 260.23, "R": 320, "fs": 20, "col": "gu", "fw": 900, "op": 1}, {"txt": "反省でルールが変わる", "a": 60.93, "R": 200, "fs": 17, "col": "hako", "fw": 900, "op": 1}, {"txt": "ソルト二階のアイス奢り大会", "a": -23.96, "R": 320, "fs": 20, "col": "yume", "fw": 900, "op": 1}, {"txt": "名簿に16人", "a": -11.75, "R": 200, "fs": 17, "col": "kabe", "fw": 900, "op": 1}, {"txt": "行動ログ→役職比の統計", "a": 228.28, "R": 200, "fs": 15, "col": "kabe", "fw": 700, "op": 0.55}, {"txt": "ホーム画面に残る新字", "a": 287.63, "R": 200, "fs": 15, "col": "kabe", "fw": 700, "op": 0.55}, {"txt": "心に残す印", "a": 17.35, "R": 200, "fs": 15, "col": "yume", "fw": 700, "op": 0.55}, {"txt": "次の試合のミームになる", "a": 28.98, "R": 320, "fs": 20, "col": "yume", "fw": 700, "op": 0.55}, {"txt": "世界に出る動画", "a": -5.28, "R": 600, "fs": 20, "col": "yume", "fw": 700, "op": 0.55}, {"txt": "まだ何も届いていない", "a": -86.84, "R": 440, "fs": 17, "col": "#6E7177", "fw": 700, "op": 1}, {"txt": "噂 ─ まだ空席", "a": 32.7, "R": 600, "fs": 17, "col": "#6E7177", "fw": 700, "op": 1}, {"txt": "裏フェスはイータが今夜も生きているという証明", "a": 102.05, "R": 320, "fs": 22, "col": "#ECECEA", "fw": 900, "op": 1}], "uraNames": [{"txt": "いた人 ─ のべ150人・約10回", "a": 156.0, "R": 200, "fs": 15, "col": "#A3A3A0", "fw": 700, "op": 1}, {"txt": "イータ", "a": 156.0, "R": 320, "fs": 15, "col": "#A3A3A0", "fw": 700, "op": 1}, {"txt": "SFC", "a": 156.0, "R": 440, "fs": 15, "col": "#A3A3A0", "fw": 700, "op": 1}, {"txt": "世界", "a": 156.0, "R": 600, "fs": 15, "col": "#A3A3A0", "fw": 700, "op": 1}, {"txt": "ここまで届いたものが、縁を越えて表で次の回の妄想になる →", "a": -90.0, "R": 600, "fs": 18, "col": "#ECECEA", "fw": 700, "op": 1}]}; }
+  clamp01(x) { return x <= 0 ? 0 : (x >= 1 ? 1 : x); }
+  setT(t) { var E = this.data().end; this.setState({ t: Math.max(0, Math.min(E, t)) }); }
+  // 字を中心からの光線に沿って並べる（読む向きにそろえる）。返す並びは語の中の字の順
+  needle(word, angDeg, r0, fs, dirDeg) {
+    var a = angDeg * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a);
+    var chars = Array.from(word), L = chars.length;
+    var da = (dirDeg === undefined ? angDeg : dirDeg) * Math.PI / 180, dx = Math.cos(da), dy = Math.sin(da);
+    var fwd = Math.abs(dx) > Math.abs(dy) ? dx > 0 : dy > 0;
+    var out = new Array(L), acc = r0 + 4;
+    for (var q = 0; q < L; q++) {
+      var i = fwd ? q : L - 1 - q, c = chars[i], w = fs, h = fs;
+      if (c === ' ') { w = 0.35 * fs; h = 0.35 * fs; } else if (c.charCodeAt(0) < 128) { w = 0.62 * fs; h = 0.8 * fs; }
+      var cand = [];
+      if (Math.abs(ux) > 1e-6) cand.push(w / Math.abs(ux));
+      if (Math.abs(uy) > 1e-6) cand.push(h / Math.abs(uy));
+      var s = Math.min.apply(null, cand) + 0.06 * fs;
+      var d = acc + s / 2;
+      out[i] = { c: c, x: ux * d, y: uy * d };
+      acc += s;
+    }
+    return out;
+  }
+  // 字を輪に沿って並べる（字は立てたまま、読む向きにそろえる）。中心は (840, 780)
+  arcText(word, thetaDeg, R, fs) {
+    var th = thetaDeg * Math.PI / 180, tx = -Math.sin(th), ty = Math.cos(th);
+    var fwd = Math.abs(tx) > Math.abs(ty) ? tx > 0 : ty > 0;
+    var seq = Array.from(word); if (!fwd) seq.reverse();
+    var steps = seq.map(function (c) {
+      var w = fs, h = fs;
+      if (c === ' ') { w = 0.35 * fs; h = 0.35 * fs; } else if (c.charCodeAt(0) < 128) { w = 0.62 * fs; h = 0.8 * fs; }
+      var cand = [];
+      if (Math.abs(tx) > 1e-6) cand.push(w / Math.abs(tx));
+      if (Math.abs(ty) > 1e-6) cand.push(h / Math.abs(ty));
+      return Math.min.apply(null, cand) + 0.06 * fs;
+    });
+    var total = steps.reduce(function (p, q) { return p + q; }, 0), acc = -total / 2;
+    return seq.map(function (c, i) {
+      var a = th + (acc + steps[i] / 2) / R; acc += steps[i];
+      return { c: c, x: (840 + R * Math.cos(a)).toFixed(1), y: (780 + R * Math.sin(a)).toFixed(1) };
+    });
+  }
+  renderVals() {
+    var self = this;
+    var D = this.data();
+    var E = D.events, END = D.end, TODAY = D.today, NE = E.length, IT = D.items;
+    var st = this.state || {};
+    var t = typeof st.t === 'number' ? st.t : TODAY;
+    var playing = !!this._raf;
+    var side = st.side === 'ura' ? 'ura' : 'omote';
+
+    var col = {
+      kabe: this.props.kabe ?? '#FF8A3D', hako: this.props.hako ?? '#3FD0A0',
+      yume: this.props.yume ?? '#A98BFF', gu: this.props.gu ?? '#F2D74B', none: '#A6A8AD'
+    };
+    var cl = this.clamp01;
+
+    var CX = 840, CY = 780, RING = [340, 300, 255, 205, 130, 30], RU = 380, OUT = RU + 110, FS = [28, 24, 17], FSAT = 13;
+    var rOf = function (s) { return s === 'u' ? RU : RING[s]; };
+    // ねじり：銀河のように、中心へ行くほど角度を回す（縁 R0 で 0）。K＝半径が e 分の1 になるごとに回る rad
+    var kp = parseFloat(this.props.twist), K = isNaN(kp) ? D.twist : kp, R0 = 650, PITCH = Math.atan(K) * 180 / Math.PI;
+    var twd = function (r) { return K * Math.log(R0 / Math.max(30, Math.min(r, R0))) * 180 / Math.PI; };
+    var pt0 = function (a, r) { var q = a * Math.PI / 180; return [CX + Math.cos(q) * r, CY + Math.sin(q) * r]; };
+    var pt = function (a, r) { return pt0(a + twd(r), r); };
+    var W = function (p) {  // ねじる前の点を、ねじった場所へ
+      var dx = p[0] - CX, dy = p[1] - CY, r = Math.sqrt(dx * dx + dy * dy), q = Math.atan2(dy, dx) + twd(r) * Math.PI / 180;
+      return [CX + Math.cos(q) * r, CY + Math.sin(q) * r];
+    };
+    // ねじったあと、字の列が向く方角（読む向きを決めるのに使う）
+    var dirOf = function (a, r0, word, fs) { return a + twd(r0 + Array.from(word).length * fs * 0.55) - PITCH; };
+
+    var lin = (this.props.motion ?? '当日だけ動く') === '日付の間を直線で';
+    // これから（日付未定）は、今日から先の帯いっぱいに一直線で動く
+    var startOf = function (k) { return (lin || E[k].future) && k > 0 ? E[k - 1].day : E[k].day - 1; };
+    var prog = function (k) { return cl((t - startOf(k)) / (E[k].day - startOf(k))); };
+    // 合流する日に自分の動き（生まれる・段階が変わる）もあれば、その日の前6割で動いて、後ろ4割で合流する
+    var split = function (it, k) { return !!it.m && it.m.at === k && (k === 0 || it.s[k] !== it.s[k - 1]); };
+    var progOwn = function (it, k) { return split(it, k) ? cl(prog(k) / 0.6) : prog(k); };
+    var progMerge = function (it) { if (!it.m) return 0; var p = prog(it.m.at); return split(it, it.m.at) ? cl((p - 0.6) / 0.4) : p; };
+
+    var lineOf = function (p0, p1, c, op) {
+      var dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+      return { x: p0[0].toFixed(1), y: p0[1].toFixed(1), len: Math.sqrt(dx * dx + dy * dy).toFixed(1), rot: (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(2), col: c, op: op.toFixed(2) };
+    };
+    var segOf = function (a, r0, r1, c, op) { return lineOf(pt(a, r0), pt(a, r1), c, op); };
+    var glowOf = function (g) { return g > 0.02 ? '0 0 10px rgba(255,255,255,' + (0.55 * g).toFixed(2) + '), 0 0 26px rgba(255,255,255,' + (0.22 * g).toFixed(2) + ')' : 'none'; };
+    // 1周目：それぞれ自分だけの動き
+    var S = IT.map(function (it) {
+      var b = -1;
+      for (var k = 0; k < NE; k++) { if (it.s[k] !== null && it.s[k] !== undefined) { b = k; break; } }
+      var o = { a: it.a, alive: 0, r: OUT, unknown: false, c: col[it.x], g: 0, trails: [], segs: [] };
+      if (b >= 0) {
+        o.unknown = it.s[b] === 'u';
+        o.alive = progOwn(it, b);
+        o.r = OUT + (rOf(it.s[b]) - OUT) * o.alive;
+        if (o.alive >= 1) {
+          for (var k2 = b + 1; k2 < NE; k2++) {
+            if (it.m && k2 > it.m.at) break;
+            var sp = it.s[k2 - 1], sk = it.s[k2];
+            if (sk === sp || sk === 'u' || sp === 'u') continue;
+            var f = progOwn(it, k2);
+            if (f <= 0) break;
+            var rp = rOf(sp), rn = rp + (rOf(sk) - rp) * f;
+            o.trails.push(pt(it.a, rp));
+            o.segs.push(segOf(it.a, rp, rn, o.c, E[k2].future ? 0.55 : 0.7));
+            o.r = rn;
+            if (f < 1) break;
+          }
+        }
+      }
+      it.now.forEach(function (k) {
+        var dd = E[k].day, v;
+        if (E[k].future) v = 0.85 * prog(k);
+        else v = t <= dd ? cl(t - (dd - 1)) : 1 - cl((t - dd) / 3);
+        if (v > o.g) o.g = v;
+      });
+      o.fs = FS[it.t];
+      o.op = o.alive * (o.unknown ? 0.45 : 0.55 + 0.45 * o.g);
+      return o;
+    });
+    // 合流先の字の脇：同じ向きに並んで走る列。どちら側の何列目かは表で決めてある（来た側に付く）
+    var ext = function (fs, a) { var q = a * Math.PI / 180; return fs * (Math.abs(Math.cos(q)) + Math.abs(Math.sin(q))) / 2; };
+    var beside = function (m, P) {
+      var d = ext(P.fs, P.a) + 5 + ext(FSAT, P.a) + m.slot * (2 * ext(FSAT, P.a) + 3), q = P.a * Math.PI / 180;
+      return [-Math.sin(q) * m.side * d, Math.cos(q) * m.side * d];
+    };
+    // 2周目：合流したものは合流先について動く
+    var chars = [], tips = [], trails = [], segs = [], ghosts = [], gsegs = [], tribs = [];
+    IT.forEach(function (it, i) {
+      var o = S[i], f = progMerge(it), P = it.m ? S[it.m.into] : null, keep = 1 - f;
+      var fw = it.t === 0 ? 900 : 700, gl = glowOf(o.g);
+      o.trails.forEach(function (p) { trails.push({ x: p[0].toFixed(1), y: p[1].toFixed(1), col: o.c, op: keep.toFixed(2) }); });
+      o.segs.forEach(function (sg) { sg.op = (parseFloat(sg.op) * keep).toFixed(2); segs.push(sg); });
+      var own = self.needle(it.n, it.a, o.r, o.fs, dirOf(it.a, o.r, it.n, o.fs)), tipOwn = pt(it.a, o.r);
+      if (P && f > 0) {
+        var nv = beside(it.m, P), sat = self.needle(it.n, P.a, P.r, FSAT, dirOf(P.a, P.r, it.n, FSAT));
+        var fsx = o.fs + (FSAT - o.fs) * f;
+        var opS = P.alive * (P.unknown ? 0.42 : 0.5 + 0.45 * o.g);
+        var op = o.op + (opS - o.op) * f;
+        own.forEach(function (p, j) {
+          var s = sat[j];
+          var wp = W([CX + p.x + (s.x + nv[0] - p.x) * f, CY + p.y + (s.y + nv[1] - p.y) * f]);
+          chars.push({ c: p.c, w: i, x: wp[0].toFixed(1), y: wp[1].toFixed(1), fs: fsx.toFixed(1), col: o.c, op: op.toFixed(3), glow: gl, fw: fw });
+        });
+        // 来た道：動いている間だけ、元の場所から合流先の脇の付け根まで薄く引く（合流し終えたら消える）
+        var pa = pt0(P.a, P.r), anc = W([pa[0] + nv[0], pa[1] + nv[1]]), trOp = 0.5 * Math.sin(Math.PI * f) * o.alive;
+        if (trOp > 0.01) tribs.push(lineOf(tipOwn, [tipOwn[0] + (anc[0] - tipOwn[0]) * f, tipOwn[1] + (anc[1] - tipOwn[1]) * f], o.c, trOp));
+      } else {
+        own.forEach(function (p) {
+          var wq = W([CX + p.x, CY + p.y]);
+          chars.push({ c: p.c, w: i, x: wq[0].toFixed(1), y: wq[1].toFixed(1), fs: o.fs, col: o.c, op: o.op.toFixed(3), glow: gl, fw: fw });
+        });
+      }
+      tips.push({ x: tipOwn[0].toFixed(1), y: tipOwn[1].toFixed(1), bg: o.g >= 0.5 ? '#FFFFFF' : o.c, op: (o.alive * (o.unknown ? 0.45 : 1) * keep).toFixed(3), cls: o.g >= 0.5 && keep > 0.5 ? 'now-ring' : '' });
+      // 次に行きたい所を点線の○で（これから合流するものは、合流先の脇に）
+      if (o.alive >= 1 && t > TODAY - 1 && t < E[NE - 1].day) {
+        var fade = Math.min(cl(t - (TODAY - 1)), 1 - prog(NE - 1));
+        if (it.m && E[it.m.at].future) {
+          var rP = rOf(IT[it.m.into].s[NE - 1]), nv2 = beside(it.m, P), pp = pt0(P.a, rP), gq = W([pp[0] + nv2[0], pp[1] + nv2[1]]);
+          ghosts.push({ x: gq[0].toFixed(1), y: gq[1].toFixed(1), col: o.c, op: (0.95 * fade).toFixed(2) });
+          gsegs.push(lineOf(tipOwn, gq, o.c, 0.45 * fade));
+        } else if (!it.m) {
+          var sNow = it.s[NE - 2], sPlan = it.s[NE - 1];
+          if (sNow !== null && sNow !== undefined && sNow !== 'u' && sPlan !== sNow) {
+            var gp = pt(it.a, rOf(sPlan));
+            ghosts.push({ x: gp[0].toFixed(1), y: gp[1].toFixed(1), col: o.c, op: (0.95 * fade).toFixed(2) });
+            gsegs.push(segOf(it.a, o.r, rOf(sPlan), o.c, 0.45 * fade));
+          }
+        }
+      }
+    });
+    // 外形（いまの先端を結ぶ線）：合流したものの頂点は、両どなりを結ぶ線の上へ平らにならす
+    var vr = S.map(function (o) { return Math.min(o.alive > 0 ? o.r : RU, RU); });
+    var base = [];
+    IT.forEach(function (it, i) { if (!it.m) base.push({ a: it.a, r: vr[i] }); });
+    base.sort(function (p, q) { return p.a - q.a; });
+    var between = function (a) {
+      var n = base.length;
+      for (var j = 0; j < n; j++) {
+        var p = base[j], q = base[(j + 1) % n], qa = q.a + (j + 1 === n ? 360 : 0), aa = a < p.a ? a + 360 : a;
+        if (aa >= p.a && aa <= qa) return p.r + (q.r - p.r) * (aa - p.a) / (qa - p.a);
+      }
+      return RU;
+    };
+    var verts = IT.map(function (it, i) {
+      var r = vr[i];
+      if (it.m) r += (between(it.a) - r) * progMerge(it);
+      return { a: it.a, r: r };
+    });
+    verts.sort(function (p, q) { return p.a - q.a; });
+    var PP = verts.map(function (v) { return pt(v.a, v.r); });
+    var n = PP.length, f2 = function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); };
+    var shapeD = 'M ' + f2(PP[0]);
+    for (var i2 = 0; i2 < n; i2++) {
+      var a0 = PP[(i2 - 1 + n) % n], a1 = PP[i2], a2 = PP[(i2 + 1) % n], a3 = PP[(i2 + 2) % n];
+      shapeD += ' C ' + f2([a1[0] + (a2[0] - a0[0]) / 6, a1[1] + (a2[1] - a0[1]) / 6]) + ' ' + f2([a2[0] - (a3[0] - a1[0]) / 6, a2[1] - (a3[1] - a1[1]) / 6]) + ' ' + f2(a2);
+    }
+    shapeD += ' Z';
+
+    var inFuture = t > TODAY + 1e-6;
+    var day = Math.floor(Math.min(t, TODAY) + 1e-6);
+    var dt = new Date(2026, 9, 7 + day);
+    var dateStr = inFuture ? 'これから' : (dt.getMonth() + 1) + '/' + ('0' + dt.getDate()).slice(-2);
+    var last = 0;
+    for (var e = 0; e < NE; e++) { if (E[e].day <= t + 1e-6) last = e; }
+    var ramping = -1;
+    for (var e2 = 0; e2 < NE; e2++) { if (t > startOf(e2) + 1e-6 && t < E[e2].day - 1e-6) ramping = e2; }
+    var caption;
+    if (ramping >= 0) caption = (E[ramping].future ? '' : '→ ' + E[ramping].d + '：') + E[ramping].t;
+    else if (t - E[last].day < 1) caption = E[last].t;
+    else caption = E[last].d + ' から ' + Math.floor(t - E[last].day) + '日、動きなし';
+    var k0 = ramping >= 0 ? ramping : last;
+    var fut = !!E[k0].future;
+    var born = [], moved = [], joined = [], touched = [];
+    IT.forEach(function (it) {
+      var s = it.s[k0], before = k0 > 0 ? it.s[k0 - 1] : null;
+      var al = s !== null && s !== undefined, was = before !== null && before !== undefined;
+      var mj = !!it.m && it.m.at === k0;
+      if (mj) joined.push(it.n + '→' + IT[it.m.into].n);
+      if (al && !was) born.push(it.n);
+      else if (al && was && s !== before && s !== 'u') moved.push(it.n + ' ' + D.stageName[before] + '→' + D.stageName[s]);
+      else if (!mj && it.now.indexOf(k0) >= 0) touched.push(it.n);
+    });
+    var log = [];
+    if (born.length) log.push({ k: '生まれた', v: born.join('、') });
+    if (moved.length) log.push({ k: fut ? '進めたい' : '進んだ', v: moved.join('、') });
+    if (joined.length) log.push({ k: fut ? '合流させたい' : '大きい流れに合流した', v: joined.join('、') });
+    if (touched.length) log.push({ k: fut ? '手を入れたい' : '手を入れた', v: touched.join('、') });
+    // 時間の帯：日数はそのまま一直線。日の数字と月、今日、これから
+    var TW = 780, PAD = 9, X = function (d) { return PAD + (TW - 2 * PAD) * d / END; };
+    var ticks = E.map(function (ev, k) {
+      var cnt = 0;
+      IT.forEach(function (it) { if (it.now.indexOf(k) >= 0) cnt++; });
+      var on = ev.future ? inFuture : Math.abs(t - ev.day) < 0.5;
+      var lab = ev.future ? 'これから' : String(parseInt(ev.d.split('/')[1], 10));
+      return {
+        d: lab, x: X(ev.day).toFixed(1), h: ev.future ? 0 : 6 + cnt * 5, top: ev.future ? 40 : 40 - (6 + cnt * 5),
+        w: ev.future ? 72 : 22, col: on ? '#FFFFFF' : '#8E8E8A', bar: on ? '#FFFFFF' : '#55585F', fw: on ? 600 : 500,
+        go: function () { self.stop(); self.setT(ev.day); }
+      };
+    });
+    var days = [];
+    for (var dd2 = 0; dd2 <= TODAY; dd2++) { days.push({ x: X(dd2).toFixed(1) }); }
+    // これから：合流したものは合流先の下に並べる。合流先ごとのまとまりを崩さずに3列へ分ける
+    var kids = {};
+    IT.forEach(function (it) { if (it.m && it.plan) (kids[it.m.into] = kids[it.m.into] || []).push(it); });
+    var groups = [];
+    IT.forEach(function (it, i) {
+      if (it.m) return;
+      var ks = kids[i] || [];
+      if (!it.plan && !ks.length) return;
+      var gr = [{ n: it.n, p: it.plan || '', col: col[it.x], pad: 0, fs: 13 }];
+      ks.forEach(function (c) { gr.push({ n: '└ ' + c.n, p: c.plan, col: col[c.x], pad: 16, fs: 12 }); });
+      groups.push(gr);
+    });
+    var hOf = function (e) { return Math.ceil(Array.from(e.n + '　' + e.p).length * e.fs / (490 - e.pad)) * 19 + 8; };
+    var totH = 0;
+    groups.forEach(function (gr) { gr.h = gr.reduce(function (a, e) { return a + hOf(e); }, 0); totH += gr.h; });
+    var cols3 = [[], [], []], ci = 0, accH = 0;
+    groups.forEach(function (gr) {
+      if (ci < 2 && accH > 0 && accH + gr.h / 2 > totH / 3 * (ci + 1)) ci++;
+      gr.forEach(function (e) { cols3[ci].push(e); });
+      accH += gr.h;
+    });
+    var plans = cols3[0].concat(cols3[1], cols3[2]);
+
+    // 時間帯の境目（渦の腕）。裏は鏡うつしなので逆に巻く
+    var arm = function (a0, sign) {
+      var d = '';
+      for (var r = 34; r <= 628; r += 18) { var p = pt0(a0 + sign * twd(r), r); d += (r === 34 ? 'M ' : ' L ') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+      var pe = pt0(a0 + sign * twd(628), 628);
+      return d + ' L ' + pe[0].toFixed(1) + ' ' + pe[1].toFixed(1) + ' ';
+    };
+    var armsD = D.secs.map(function (a0) { return arm(a0, 1); }).join('');
+    var armsUraD = D.secs.map(function (a0) { return arm(180 - a0, -1); }).join('');
+    var arcOf = function (u, sign) {
+      var c = col[u.col] || u.col;
+      return self.arcText(u.txt, u.a + sign * twd(u.R), u.R, u.fs).map(function (g) { return { c: g.c, x: g.x, y: g.y, fs: u.fs, col: c, fw: u.fw, op: u.op }; });
+    };
+    var cat = function (list, sign) { var out = []; list.forEach(function (u) { arcOf(u, sign).forEach(function (g) { out.push(g); }); }); return out; };
+    var stageChars = cat(D.stages, 1), uraChars = cat(D.ura, -1), uraNames = cat(D.uraNames, -1);
+    return {
+      kabe: col.kabe, hako: col.hako, yume: col.yume, gu: col.gu,
+      armsD: armsD, armsUraD: armsUraD, stageChars: stageChars, uraChars: uraChars, uraNames: uraNames,
+      flipDeg: side === 'ura' ? 180 : 0, omotePE: side === 'ura' ? 'none' : 'auto', uraPE: side === 'ura' ? 'auto' : 'none',
+      isOmote: side !== 'ura', isUra: side === 'ura',
+      omoteBtn: side !== 'ura' ? '#ECECEA' : '#8E8E8A', uraBtn: side === 'ura' ? '#ECECEA' : '#8E8E8A',
+      omoteBd: side !== 'ura' ? '#ECECEA' : '#34373E', uraBd: side === 'ura' ? '#ECECEA' : '#34373E',
+      toUra: function () { self.setState({ side: 'ura' }); },
+      toOmote: function () { self.setState({ side: 'omote' }); },
+      chars: chars, tips: tips, trails: trails, segs: segs, shapeD: shapeD, ghosts: ghosts, gsegs: gsegs, tribs: tribs,
+      logHead: fut ? 'これからやりたいこと（段階が動くもの）' : E[k0].d + ' の動き',
+      tStr: t.toFixed(2), end: END, dateStr: dateStr, dateFs: inFuture ? 64 : 96, caption: caption,
+      log: log, ticks: ticks, days: days, plans: plans, plansA: cols3[0], plansB: cols3[1], plansC: cols3[2],
+      todayX: (X(TODAY) - 1).toFixed(1), futX: X(TODAY).toFixed(1), futW: (X(END) - X(TODAY)).toFixed(1),
+      m11X: X(25).toFixed(1),
+      playing: playing, notPlaying: !playing, playLabel: playing ? '止める' : '10/07から再生',
+      prev: function () {
+        self.stop(); var tg = 0;
+        E.forEach(function (ev) { if (ev.day < t - 0.01) tg = ev.day; });
+        self.setT(tg);
+      },
+      next: function () {
+        self.stop(); var tg = END;
+        for (var q = NE - 1; q >= 0; q--) { if (E[q].day > t + 0.01) tg = E[q].day; }
+        self.setT(tg);
+      },
+      onRange: function (ev) { self.stop(); self.setT(parseFloat(ev.target.value) || 0); },
+      togglePlay: function () {
+        if (self._raf) { self.stop(); self.forceUpdate(); return; }
+        var tt = t >= END - 0.01 ? 0 : t, lastTs = null, rate = END / 11;
+        self.setT(tt);
+        var loop = function (ts) {
+          if (lastTs === null) lastTs = ts;
+          tt = Math.min(END, tt + (ts - lastTs) / 1000 * rate);
+          lastTs = ts;
+          if (tt >= END) { self._raf = null; self.setT(END); return; }
+          self._raf = requestAnimationFrame(loop);
+          self.setT(tt);
+        };
+        self._raf = requestAnimationFrame(loop);
+      },
+      onWheel: function (ev) { self.stop(); self.setT(t + (ev.deltaY || 0) / 80); }
+    };
+  }
+}
+</script>
+</body>
+</html>

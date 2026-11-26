@@ -1,4 +1,5 @@
-import { AREA_OUT_MARGIN_M, AreaWatch, isFarOutside } from '../../shared/area';
+import { AREA_DQ_MS, AREA_OUT_MARGIN_M, AreaWatch, checkArea, isFarOutside, JAIL_ARRIVE_M } from '../../shared/area';
+import { zoneAt, type ZoneNow } from '../../shared/shrink';
 import type { GlowEntry } from '../../shared/protocol';
 import { MATES_STALE_MS, RUN_STALE_MS } from '../../shared/rules';
 import { bearingDeg, compassName, compassNameEn, distanceM, distanceText, distanceTextEn, type LatLon } from '../../shared/run';
@@ -12,7 +13,7 @@ import { createRadar, type RadarLight } from './radar';
 /**
  * 走ると光る（見た目の層）。参加者の画面の真ん中（時計と長押しの間）に出す。
  *
- * 配役〜追跡開始まで：「走ると光るをオンにする」（動きのセンサーと位置の許可）。押したあとは「オン」の一言だけ
+ * 配役〜追跡開始まで：センサーが使えていれば「走ると光る：オン」の一言だけ（許可は最初のバナーでもらう。views/perm.ts）
  * ゲームの段階：光の地図と、いちばん近い人の行。自分が光っている間は「光っている」と大きく出す
  * 参加者の画面は日本語と英語（ui.ts の言語に従う）。主催者の画面（createLightsBoard の既定）は日本語だけ
  */
@@ -22,6 +23,13 @@ const NEW_MS = 2_500;
 const VIBRATE_EVERY_MS = 4_000;
 /** 地図を描き直す間隔の下限（毎フレームは描かない） */
 const DRAW_EVERY_MS = 100;
+/** 光が消えるまでの長さ。走っていない司令塔の位置は5秒ごとにしか届かないので、全体の地図と同じ長さで見る */
+const staleOf = (r: GlowEntry): number => (r.lead ? MATES_STALE_MS : RUN_STALE_MS);
+const LEAD_WORD: Pair = ['司令塔', 'COMMANDER'];
+/** 寄る：自分を真ん中に、左右にこのメートルだけ映す（390px の画面で 1m が約2.5px） */
+const FOCUS_M = 70;
+/** 地図の上の端に重ねている切りかえ・「寄る」の高さ（8＋44＋余白） */
+const OVERLAY_TOP_PX = 58;
 
 export interface BoardInput {
   glow: ClientState['glow'];
@@ -40,9 +48,16 @@ export interface BoardInput {
   /** 自分の役（全体の地図の自分の印と、仲間の色に使う） */
   myKind?: OvKind;
   /** 遊ぶ範囲（全体の地図に線を引き、外を暗くする）。外にいる人は輪で囲む */
-  area?: [number, number][] | null;
+  /** 遊ぶ範囲：頂点の並び、または縮小の入った今の範囲（zoneAt） */
+  area?: [number, number][] | ZoneNow | null;
+  /** 牢屋の場所（全体の地図に「牢屋」を出す） */
+  jail?: [number, number][] | null;
   /** 自分が範囲の外にいる（見張りが決めた） */
   meOut?: boolean;
+  /** 司令塔：全体の地図を見られない（司令塔だけが見られる札のとき、司令塔でない人）。光の地図だけになる */
+  mapOff?: boolean;
+  /** ミッションの範囲（全体の地図に蓄光の面で出す）。遊ぶ範囲の縮小（zone）とは別のもの */
+  mzone?: [number, number][] | null;
 }
 
 export interface BoardOptions {
@@ -54,6 +69,11 @@ export interface BoardOptions {
   labelMax?: number;
   /** 参加者の画面：英語も出す（ui.ts の言語に従う）。主催者の画面は日本語だけ */
   bilingual?: boolean;
+  /**
+   * 参加者の画面：地図を大きく使う。切りかえ（全体／近く）を地図の上に重ね、「寄る」（自分のまわりだけ映す）を出し、
+   * 自分の印に向きの扇を出す。主催者の画面（既定）は今までどおり
+   */
+  overlay?: boolean;
 }
 
 export interface LightsBoard {
@@ -85,7 +105,10 @@ export function createLightsBoard(opts: BoardOptions = {}): LightsBoard {
   const listMax = opts.listMax ?? 1;
   const labelMax = opts.labelMax ?? 8;
   const bilingual = opts.bilingual ?? false;
+  const overlay = opts.overlay ?? false;
   const lang = bilingual ? UI.lang : 'ja';
+  /** 寄る（自分のまわりだけ映す）。全体の地図のときだけ効く */
+  let zoomed = false;
   let mode: 'all' | 'near' = opts.start ?? 'all';
   const el = document.createElement('div');
   el.className = 'glow-board';
@@ -120,11 +143,32 @@ export function createLightsBoard(opts: BoardOptions = {}): LightsBoard {
   const list = document.createElement('ul');
   list.className = 'glow-list';
   list.setAttribute('aria-live', 'polite');
-  el.append(tabs, wrap, list);
+  // 寄る：全体の地図で、自分のまわりだけを大きく映す。もう一度押すと全体に戻る
+  const zoom = document.createElement('button');
+  zoom.type = 'button';
+  zoom.className = 'glow-zoom';
+  zoom.hidden = true;
+  zoom.addEventListener('click', () => {
+    zoomed = !zoomed;
+    lastDraw = 0;
+    applyMode();
+  });
+  if (overlay) {
+    // 切りかえと「寄る」は地図の上に重ねる（地図の高さを取らない）
+    el.classList.add('is-overlay');
+    wrap.append(tabs, zoom);
+    el.append(wrap, list);
+  } else el.append(tabs, wrap, list);
   const applyMode = () => {
     el.dataset.mode = mode;
+    el.dataset.zoom = zoomed ? 'in' : 'out';
     tabAll.setAttribute('aria-selected', String(mode === 'all'));
     tabNear.setAttribute('aria-selected', String(mode === 'near'));
+    zoom.setAttribute('aria-pressed', String(zoomed));
+    zoom.setAttribute('aria-label', zoomed ? '引く（全体に戻す）' : '自分のまわりに寄る');
+    zoom.innerHTML = zoomed
+      ? `<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="8"/><path d="M-4,0H4"/></svg><b>${lang === 'en' ? 'OUT' : '引く'}</b>`
+      : `<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="8"/><path d="M-4,0H4M0,-4V4"/></svg><b>${lang === 'en' ? 'IN' : '寄る'}</b>`;
   };
   applyMode();
 
@@ -134,12 +178,22 @@ export function createLightsBoard(opts: BoardOptions = {}): LightsBoard {
   let lastDraw = 0;
   let lastListKey = '';
   let lastVibrate = 0;
+  let wasMapOff: boolean | null = null;
 
   return {
     el,
-    update({ glow, serverNow, me, heading, myNum, meLit, message, mates, meAcc, myKind, area, meOut }) {
+    update({ glow, serverNow, me, heading, myNum, meLit, message, mates, meAcc, myKind, area, jail, meOut, mapOff, mzone }) {
+      // 司令塔：全体の地図を見られない間は、光の地図だけ（切りかえも出さない）。見られるようになったら、全体の地図を開く
+      const off = mapOff === true;
+      if (off !== wasMapOff) {
+        if (wasMapOff !== null || off) mode = off ? 'near' : 'all';
+        wasMapOff = off;
+        tabs.hidden = off;
+        lastDraw = 0;
+        applyMode();
+      }
       const now = serverNow ?? Date.now();
-      const all: GlowEntry[] = (glow?.runs ?? []).filter((r) => now - r.at <= RUN_STALE_MS);
+      const all: GlowEntry[] = (glow?.runs ?? []).filter((r) => now - r.at <= staleOf(r));
       const meListed = myNum !== null && all.some((r) => r.num === myNum);
       const others = all.filter((r) => r.num !== myNum);
 
@@ -172,6 +226,9 @@ export function createLightsBoard(opts: BoardOptions = {}): LightsBoard {
       }
 
       const fresh = others.map((r) => r.num);
+      // 寄る：全体の地図で、自分の位置が分かっているときだけ出す
+      const canZoom = overlay && mode === 'all' && !!me;
+      if (zoom.hidden !== !canZoom) zoom.hidden = !canZoom;
       if (performance.now() - lastDraw < DRAW_EVERY_MS) return { others: others.length, meListed, fresh };
       lastDraw = performance.now();
       // 全体の地図は、自分の位置が無くても仲間は出るので「待っている」は出さない
@@ -187,9 +244,10 @@ export function createLightsBoard(opts: BoardOptions = {}): LightsBoard {
           num: r.num,
           name: r.name,
           pos,
-          fresh: 1 - (now - r.at) / RUN_STALE_MS,
+          fresh: 1 - (now - r.at) / staleOf(r),
           trail: t.slice(0, -1).map((p) => ({ lat: p.lat, lon: p.lon })),
           isNew: now - (firstSeen.get(r.num) ?? 0) < NEW_MS,
+          lead: r.lead,
         };
       });
       if (mode === 'near') radar.update({ me, heading, lights, meLit });
@@ -214,15 +272,32 @@ export function createLightsBoard(opts: BoardOptions = {}): LightsBoard {
             kind: kindOfMate(m.role),
             fresh: run ? 1 : 1 - age / MATES_STALE_MS,
             lit: litNums.has(m.num),
+            lead: !!others.find((r) => r.num === m.num)?.lead,
           });
         }
         for (const r of others) {
           if (seen.has(r.num) || r.lat === null || r.lon === null) continue;
-          points.push({ key: `r${r.num}`, name: r.name, pos: { lat: r.lat, lon: r.lon }, acc: r.acc ?? 0, kind: 'unknown', fresh: 1 - (now - r.at) / RUN_STALE_MS, lit: true });
+          // 司令塔はどちらの側か分かっている（役の色で出す）
+          points.push({ key: `r${r.num}`, name: r.name, pos: { lat: r.lat, lon: r.lon }, acc: r.acc ?? 0, kind: r.lead ?? 'unknown', fresh: 1 - (now - r.at) / staleOf(r), lit: true, lead: !!r.lead });
         }
         // 範囲の外にいる人（届いた位置だけで見る。光っている相手は数えない）
         if (area) for (const p of points) if (p.kind !== 'unknown') p.out = isFarOutside(area, p.pos);
-        ov.update({ me: me ? { ...me, acc: meAcc ?? 0 } : null, meKind: myKind ?? 'unknown', meLit, points, labelMax, area: area ?? null, meOut });
+        const z = area && !Array.isArray(area) ? area : null;
+        ov.update({
+          me: me ? { ...me, acc: meAcc ?? 0 } : null,
+          meKind: myKind ?? 'unknown',
+          meLit,
+          points,
+          labelMax,
+          area: Array.isArray(area) ? area : (z?.pts ?? null),
+          jail: jail ?? null,
+          meOut,
+          meHeading: overlay ? heading : null,
+          focusM: overlay && zoomed ? FOCUS_M : null,
+          insetTop: overlay ? OVERLAY_TOP_PX : 0,
+          zone: z ? { inner: z.inner, next: z.next, center: z.center } : null,
+          mzone: mzone ?? null,
+        });
       }
 
       // 一覧：近い順（自分の位置が分からなければ、光った順）
@@ -235,7 +310,7 @@ export function createLightsBoard(opts: BoardOptions = {}): LightsBoard {
       rows.sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity) || a.r.since - b.r.since);
       const shown = rows.slice(0, listMax);
       const listKey = JSON.stringify([
-        shown.map((x) => [x.r.num, x.r.name, x.d === null ? null : Math.round(x.d / 10), x.b === null ? null : Math.round((x.b - (heading ?? 0)) / 15)]),
+        shown.map((x) => [x.r.num, x.r.name, x.r.lead ?? '', x.d === null ? null : Math.round(x.d / 10), x.b === null ? null : Math.round((x.b - (heading ?? 0)) / 15)]),
         rows.length,
         heading === null,
       ]);
@@ -256,6 +331,14 @@ export function createLightsBoard(opts: BoardOptions = {}): LightsBoard {
           // 番号は出さない（人は名前で見分ける）
           const name = document.createElement('b');
           name.textContent = r.name;
+          // 司令塔：地図と同じ四角い印を名前の前に（鬼は朱、逃走者は月白）。字は入れない（行が狭い）
+          let tag: HTMLElement | null = null;
+          if (r.lead) {
+            tag = document.createElement('i');
+            tag.className = `glow-lead is-${r.lead}`;
+            tag.setAttribute('role', 'img');
+            tag.setAttribute('aria-label', LEAD_WORD[0]);
+          }
           const where = document.createElement('em');
           // 方角（北が上の地図のときだけ）と距離。英語は日本語のすぐ後ろ、数字は1回だけ（北東 NE 60m）
           where.innerHTML =
@@ -264,7 +347,7 @@ export function createLightsBoard(opts: BoardOptions = {}): LightsBoard {
               : [heading === null ? inline([compassName(b), compassNameEn(b)], lang) : '', inline([distanceText(d), distanceTextEn(d)], lang)]
                   .filter(Boolean)
                   .join(' ');
-          li.append(arrow, name, where);
+          li.append(arrow, ...(tag ? [tag] : []), name, where);
           return li;
         });
         if (rows.length > listMax) {
@@ -300,6 +383,10 @@ export interface GlowDeps {
   sensors: Sensors;
   /** 参加者の画面の外枠。光っている間 is-lit を付ける（ひとことの場所に「光っている」が出る） */
   root?: HTMLElement;
+  /** 範囲の外で失格になった（失格の画面が出ている間、10秒ごとに呼ばれる。サーバーへ伝える） */
+  onDisqualified?: () => void;
+  /** 失格のあと牢屋に出頭した（長押しが終わった。サーバーへ伝える。サーバーが追いつくまで10秒ごとに呼ばれる） */
+  onReported?: () => void;
 }
 
 export interface GlowScreen {
@@ -307,14 +394,9 @@ export interface GlowScreen {
   update(view: PhoneView, state: ClientState, serverNow: number | null): void;
 }
 
-/** 許可・センサーの状態の一言（困っているときだけ。困っていなければ null） */
+/** センサーの状態の一言（困っているときだけ。困っていなければ null）。許可が無いときは、いちばん上の許可のバナーが言う（ここでは言わない） */
 function senseProblem(s: Sensors): Pair | null {
-  if (s.motion === 'denied' && s.geo === 'denied')
-    return ['動きのセンサーも位置も許可されていない。このままでは走っても光らない。アプリを開き直して、もう一度「オンにする」を押す', 'Motion and location are blocked, so running will not make you glow. Reopen the app and turn it on again'];
-  if (s.motion === 'denied')
-    return ['動きのセンサーが許可されていない。走りは位置の速さで決める（遅れて光る）。アプリを開き直すと、もう一度聞ける', 'Motion is blocked, so running is judged by GPS speed (slower). Reopen the app to be asked again'];
-  if (s.geo === 'denied')
-    return ['位置が許可されていない。光っても場所は出ず、地図の真ん中も決まらない。設定アプリで位置を許可する', 'Location is blocked: your spot will not show and the map has no center. Allow location in Settings'];
+  if (s.motion === 'denied' || s.geo === 'denied') return null;
   if (s.motion === 'unsupported' && s.geo !== 'ok')
     return ['このスマホは動きのセンサーが使えない。位置が取れるまで、走っても光らない', 'This phone has no motion sensor. Running will not glow until location works'];
   if (s.geo === 'error') return ['位置が取れていない（建物の中・電波）。外に出ると取れる', 'No location yet (indoors or weak signal). Go outside'];
@@ -322,35 +404,173 @@ function senseProblem(s: Sensors): Pair | null {
   return null;
 }
 
-export function createGlow({ sensors, root }: GlowDeps): GlowScreen {
+/**
+ * 司令塔の一言。tone：mine＝自分が司令塔、crew＝司令塔がいる、down＝自分の側の司令塔が落ちた（逃走者）、
+ * up＝相手の司令塔を落とした（鬼）
+ */
+export function leadStrip(state: ClientState): { tone: 'mine' | 'crew' | 'down' | 'up'; head: Pair; body: Pair } | null {
+  const l = state.me?.lead;
+  const rules = state.game?.lead;
+  const role = state.me?.role;
+  if (!l || !rules?.on || !role) return null;
+  const name = l.name ?? '';
+  if (role === 'runner' && l.down) {
+    const ja = [l.mine ? (l.map ? '牢屋から指示を出せ' : '地図は消えた') : '', rules.expose ? '鬼に全員の場所が見えている' : '', rules.restore ? (l.mine ? '助けを待て' : `${name} を牢屋から出せば戻る`) : ''].filter(Boolean);
+    const en = [l.mine ? (l.map ? 'Call it from jail' : 'Your map is gone') : '', rules.expose ? 'Chasers see everyone' : '', rules.restore ? (l.mine ? 'Wait for a rescue' : `Free ${name} to undo it`) : ''].filter(Boolean);
+    return { tone: 'down', head: l.mine ? [l.map ? '司令塔が落ちた' : '司令塔が落ちた。地図は消えた', l.map ? 'COMMANDER DOWN' : 'COMMANDER DOWN. MAP GONE'] : ['司令塔が捕まった', 'COMMANDER DOWN'], body: [ja.join('。'), en.join('. ')] };
+  }
+  if (role === 'oni' && l.down) {
+    return {
+      tone: 'up',
+      head: ['司令塔を落とした', 'COMMANDER DOWN'],
+      body: l.foes ? ['逃走者の全員が地図に出ている', 'Every runner is on your map'] : ['逃走者の司令塔は牢屋にいる', 'Their commander is in jail'],
+    };
+  }
+  if (l.mine) {
+    return {
+      tone: 'mine',
+      head: ['お前が司令塔', 'YOU ARE THE COMMANDER'],
+      body: rules.seen ? ['仲間の地図はお前だけ。お前の場所は全員に見えている', 'Only you have the team map. Everyone can see you'] : ['仲間の地図はお前だけ', 'Only you have the team map'],
+    };
+  }
+  if (!name) return null;
+  return { tone: 'crew', head: [`司令塔 ${name}`, `COMMANDER ${name}`], body: ['地図は司令塔だけが見られる', 'Only the commander has the map'] };
+}
+
+export function createGlow({ sensors, root, onDisqualified, onReported }: GlowDeps): GlowScreen {
   const el = document.createElement('section');
   el.className = 'glow';
   el.innerHTML = `
-    <button type="button" class="glow-ask" data-act="sense" hidden>
-      <b class="u-ask">${say(['走ると光るをオンにする', 'TURN ON RUN TO GLOW'])}</b>
-      <span data-k="askSub"></span>
-    </button>
     <p class="glow-note" data-k="note" hidden></p>
+    <p class="lead-strip" data-k="lead" role="status" hidden></p>
     <div class="area-out" data-k="out" role="alert" hidden>
       <svg class="area-out-arrow" viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0,-15 L11,6 L3,3 L3,15 L-3,15 L-3,3 L-11,6 Z"/></svg>
       <div class="area-out-text"><b data-k="outWord"></b><span data-k="outWhere"></span></div>
+      <div class="area-out-dq"><b class="u" data-k="dqSec"></b><span data-k="dqLbl"></span></div>
+      <i class="area-out-bar" data-k="dqBar"></i>
+    </div>
+    <div class="zone-chip" data-k="zone" role="status" hidden>
+      <svg class="zone-chip-icon" viewBox="-12 -12 24 24" aria-hidden="true"><rect x="-10" y="-10" width="20" height="20" rx="2"/><rect x="-5" y="-5" width="10" height="10" rx="1"/></svg>
+      <span class="zone-chip-word" data-k="zoneWord"></span>
+      <b class="u zone-chip-sec" data-k="zoneSec"></b>
+    </div>
+    <div class="area-out jail-go" data-k="jailGo" role="status" hidden>
+      <svg class="area-out-arrow" viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0,-15 L11,6 L3,3 L3,15 L-3,15 L-3,3 L-11,6 Z"/></svg>
+      <div class="area-out-text"><b data-k="jailWord"></b><span data-k="jailWhere"></span></div>
     </div>
   `;
+  // 失格の画面：参加者の画面いっぱいに被せる（捕獲・牢屋の操作も隠れる）
+  const dq = document.createElement('div');
+  dq.className = 'dq';
+  dq.setAttribute('role', 'alertdialog');
+  dq.hidden = true;
+  dq.innerHTML = `
+    <svg class="dq-x" viewBox="-60 -60 120 120" aria-hidden="true"><circle r="52"/><path d="M-26,-26 L26,26 M26,-26 L-26,26"/></svg>
+    <b class="dq-word u">${say(['失格', 'DISQUALIFIED'])}</b>
+    <p class="dq-why">${sent([`範囲の外に${AREA_DQ_MS / 1000}秒いた`, `${AREA_DQ_MS / 1000} seconds out of bounds`])}</p>
+    <p class="dq-order">${sent(['牢屋へ出頭せよ', 'Report to the jail'])}</p>
+    <button type="button" class="dq-report" aria-label="牢屋に着いた（長押し）">
+      <i class="dq-report-fill"></i>
+      <span class="dq-report-text">${say(['牢屋に着いた', "I'M AT THE JAIL"])}</span>
+      <span class="dq-report-hint">${sent(['長押し', 'Hold'])}</span>
+    </button>
+  `;
+  (root ?? el).append(dq);
+  // 「牢屋に着いた」は長押し（押し間違いで失格が解けないように）。押し切ったら失格を解く
+  const REPORT_HOLD_MS = 1500;
+  const reportBtn = dq.querySelector('.dq-report') as HTMLButtonElement;
+  let holdTimer: number | undefined;
+  const endHold = () => {
+    if (holdTimer !== undefined) window.clearTimeout(holdTimer);
+    holdTimer = undefined;
+    reportBtn.classList.remove('is-holding');
+  };
+  reportBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (holdTimer !== undefined) return;
+    reportBtn.classList.add('is-holding');
+    holdTimer = window.setTimeout(() => {
+      endHold();
+      watch.forgive();
+      if (dqKey) writeDq(`${dqKey}:ok`);
+      lastReportSend = Date.now();
+      onReported?.();
+      dqShown = false;
+      dq.hidden = true;
+      root?.classList.remove('is-dq');
+      vibrate(120);
+    }, REPORT_HOLD_MS);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) reportBtn.addEventListener(ev, endHold);
+  reportBtn.addEventListener('contextmenu', (e) => e.preventDefault());
   const q = (k: string) => el.querySelector(`[data-k="${k}"]`) as HTMLElement;
-  const ask = el.querySelector('.glow-ask') as HTMLButtonElement;
   const note = q('note');
   const litChip = root?.querySelector('[data-k="lit"]') as HTMLElement | null;
-  const board = createLightsBoard({ listMax: 1, start: 'all', labelMax: 8, bilingual: true });
+  const board = createLightsBoard({ listMax: 1, start: 'all', labelMax: 10, bilingual: true, overlay: true });
   el.append(board.el);
+  // 範囲が縮む知らせは地図の上に重ねる（「戻れ」の帯と並んでも、地図の高さを取らない）
+  board.el.querySelector('.ov')?.append(q('zone'));
   const outBox = q('out');
   const outArrow = el.querySelector('.area-out-arrow') as SVGElement;
+  const dqBar = q('dqBar');
   const watch = new AreaWatch();
+  const zoneBox = q('zone');
+  let lastZoneKind = 'idle';
+  const jailBox = q('jailGo');
+  const jailArrow = jailBox.querySelector('.area-out-arrow') as SVGElement;
   let lastOutBuzz = 0;
+  const leadBox = q('lead');
+  let lastTone = '';
+  let lastSecBuzz = -1;
+  /** 失格は「今の配役」ごと。同じ配役のうちは、アプリを開き直しても失格のまま */
+  let dqKey: string | null = null;
+  let dqShown = false;
+  let lastDqSend = 0;
+  let lastReportSend = 0;
+  const DQ_STORE = 'urafess.dq';
+  const readDq = (): string | null => {
+    try {
+      return localStorage.getItem(DQ_STORE);
+    } catch {
+      return null;
+    }
+  };
+  const writeDq = (k: string) => {
+    try {
+      localStorage.setItem(DQ_STORE, k);
+    } catch {
+      // 保存できない端末（開いている間は失格のまま）
+    }
+  };
+  /** 失格の画面を出す・隠す。出すのは逃げ始めからゲームが終わって広場に戻るまで（結果発表では隠す） */
+  const applyDq = (view: PhoneView, state: ClientState) => {
+    const gk = state.game ? `${state.game.gameId}:${state.game.assignId}` : null;
+    if (gk && gk !== dqKey) {
+      dqKey = gk;
+      watch.clearDq();
+      const saved = readDq();
+      if (saved === gk) watch.disqualified = true;
+      else if (saved === `${gk}:ok`) watch.forgive();
+    }
+    if (watch.disqualified && dqKey && readDq() !== dqKey) writeDq(dqKey);
+    const show = watch.disqualified && view.step >= 3 && view.step <= 5 && view.ended !== true;
+    // サーバーへ伝える：出ている間、つながっていれば10秒ごと（つなぎ直しても届く。サーバーは1回だけ数える）
+    if (show && !view.offline && Date.now() - lastDqSend > 10_000) {
+      lastDqSend = Date.now();
+      onDisqualified?.();
+    }
+    // 出頭済みなのに、サーバーでは失格の牢屋のまま（送りそびれた）なら、10秒ごとに送り直す
+    if (watch.exempt && state.me?.caught?.via === 'out' && !view.offline && Date.now() - lastReportSend > 10_000) {
+      lastReportSend = Date.now();
+      onReported?.();
+    }
+    if (show === dqShown) return;
+    dqShown = show;
+    dq.hidden = !show;
+    if (root) root.classList.toggle('is-dq', show);
+    if (show) vibrate([700, 150, 700]);
+  };
 
-  ask.addEventListener('click', () => {
-    // このタップの中で許可を聞く（iPhone はタップの直後でないと聞けない）
-    sensors.request();
-  });
   // 毎フレーム呼ばれるので、変わったときだけ書き換える（字は setHTML が同じ中身なら書き換えない）
   const setHidden = (e: HTMLElement, hidden: boolean) => {
     if (e.hidden !== hidden) e.hidden = hidden;
@@ -359,31 +579,21 @@ export function createGlow({ sensors, root }: GlowDeps): GlowScreen {
   return {
     el,
     update(view, state, serverNow) {
+      applyDq(view, state);
       if (el.dataset.glow !== view.glow) el.dataset.glow = view.glow;
       setHidden(el, view.glow === 'none');
       if (view.glow === 'none') {
-        root?.classList.remove('is-lit');
+        root?.classList.remove('is-lit', 'is-out', 'is-dq-soon');
         return;
       }
       const now = Date.now();
 
-      // 光らない人（見学・捕まった）にも地図は出るので、位置だけは使ってほしい
-      const watcher = view.role === 'なし' || view.caught;
-      setHidden(ask, !sensors.needsTap);
-      setHTML(
-        q('askSub'),
-        sent(
-          watcher
-            ? ['位置を使う（光った人の方角と距離）', 'Uses location']
-            : ['動きと位置を使う（ゲームの間、仲間の地図に自分が出る）', 'Uses motion and location (teammates see you on the map)'],
-        ),
-      );
       const problem = senseProblem(sensors);
       if (view.glow === 'prep') {
-        // 押したあとは「オン」の一言だけ（言葉の量は少なく）。困っているときだけ理由を出す
-        setHidden(note, !ask.hidden && !problem);
+        // 困っているとき（位置が取れない・センサーが無い）だけ理由を出す。うまく動いているときは何も出さない
+        setHidden(note, !problem);
         note.classList.toggle('is-problem', !!problem);
-        setHTML(note, problem ? sent(problem) : ask.hidden ? say(['走ると光る：オン', 'RUN TO GLOW: ON']) : '');
+        setHTML(note, problem ? sent(problem) : '');
       } else {
         // ゲームの段階は地図に高さを譲る：困りごとは地図の真ん中に重ねる（位置が取れないときだけ）
         setHidden(note, true);
@@ -394,13 +604,73 @@ export function createGlow({ sensors, root }: GlowDeps): GlowScreen {
       const pos = sensors.position(now);
 
       // 遊ぶ範囲の見張り：逃げ始めてからゲームの終わりまで（止めている間・見学は見ない）。外なら戻る向きと距離
-      const area = state.game?.area?.pts ?? null;
+      // 範囲の縮小が入っていれば、今の範囲（全員が同じ時計で同じ形を出す）
+      const area = zoneAt(state.game?.area, state.game?.shrink, state.game?.timer, serverNow ?? now);
       const bounded = view.role !== 'なし' && (view.step === 3 || view.step === 4) && !view.paused;
-      const out = bounded && watch.feed(area, pos ? { lat: pos.lat, lon: pos.lon } : null, now);
-      if (!bounded) watch.reset();
-      setHidden(outBox, !out);
-      if (root && root.classList.contains('is-out') !== out) root.classList.toggle('is-out', out);
-      if (out && pos && watch.last) {
+      // 牢屋の場所：捕まった人には、範囲の外の「戻れ」の代わりに牢屋への向きと距離（着いたら「牢屋に着いた」）
+      const jail = state.game?.jail?.pts ?? null;
+      const toJail = view.caught && !!jail && view.role !== 'なし';
+      setHidden(jailBox, !toJail);
+      if (toJail) {
+        const c = pos ? checkArea(jail, { lat: pos.lat, lon: pos.lon }) : null;
+        const arrived = !!c && (c.inside || c.edgeM <= JAIL_ARRIVE_M);
+        jailBox.classList.toggle('is-arrived', arrived);
+        jailArrow.style.display = !c || arrived ? 'none' : '';
+        if (!c || !pos) {
+          setHTML(q('jailWord'), say(['牢屋へ行く', 'GO TO JAIL']));
+          setHTML(q('jailWhere'), say(['地図の「牢屋」へ。位置を待っている…', 'Follow the map. Waiting for your location…']));
+        } else if (arrived) {
+          setHTML(q('jailWord'), say(['牢屋に着いた', 'YOU ARE IN JAIL']));
+          setHTML(q('jailWhere'), say(['ここで仲間の助けを待つ', 'Wait here for a teammate']));
+        } else {
+          const deg = bearingDeg(pos, c.nearest);
+          const head = sensors.heading(now);
+          jailArrow.style.transform = `rotate(${(head === null ? deg : deg - head).toFixed(0)}deg)`;
+          setHTML(q('jailWord'), say(['牢屋へ行く', 'GO TO JAIL']));
+          setHTML(q('jailWhere'), say([`${compassName(deg)} ${distanceText(c.edgeM)}`, `${compassNameEn(deg)} ${distanceTextEn(c.edgeM)}`]));
+        }
+      }
+      const out = bounded && !toJail && watch.feed(area, pos ? { lat: pos.lat, lon: pos.lon } : null, now);
+      if (!bounded || toJail) watch.reset();
+      applyDq(view, state);
+      // 範囲が縮む知らせ：予告（次の範囲の線が出ている）と、縮んでいる間。予告が始まった瞬間に一度震える
+      const zs = area && (view.step === 3 || view.step === 4) ? area.status : null;
+      const zoneOn = !!zs && zs.kind !== 'idle';
+      setHidden(zoneBox, !zoneOn);
+      if (zs && zs.kind !== 'idle') {
+        zoneBox.dataset.kind = zs.kind;
+        const word: Pair =
+          zs.kind === 'warn'
+            ? zs.why === 'mission'
+              ? ['ミッション成功。範囲が縮む', 'MISSION DONE. ZONE SHRINKS IN']
+              : ['範囲が縮む', 'ZONE SHRINKS IN']
+            : ['範囲が縮んでいる', 'ZONE SHRINKING'];
+        setHTML(q('zoneWord'), say(word));
+        setHTML(q('zoneSec'), esc(String(Math.ceil(zs.leftMs / 1000))));
+        if (zs.kind === 'warn' && lastZoneKind !== 'warn') vibrate([200, 100, 200]);
+      }
+      lastZoneKind = zs?.kind ?? 'idle';
+      const showOut = out && !watch.disqualified;
+      setHidden(outBox, !showOut);
+      if (root && root.classList.contains('is-out') !== showOut) root.classList.toggle('is-out', showOut);
+      // 失格までの数え：「戻れ」が出た時点から AREA_DQ_MS。最後の5秒は縁の脈が速くなり、1秒ごとに震える
+      const left = showOut ? watch.dqLeftMs(now) : null;
+      const sec = left === null ? -1 : Math.ceil(left / 1000);
+      const soon = left !== null && left <= 5_000;
+      if (root && root.classList.contains('is-dq-soon') !== soon) root.classList.toggle('is-dq-soon', soon);
+      outBox.classList.toggle('no-dq', showOut && left === null);
+      if (left !== null) {
+        setHTML(q('dqSec'), esc(String(sec)));
+        setHTML(q('dqLbl'), say(['失格まで', 'DQ IN']));
+        dqBar.style.transform = `scaleX(${(left / AREA_DQ_MS).toFixed(3)})`;
+        if (soon && sec !== lastSecBuzz) {
+          lastSecBuzz = sec;
+          vibrate(150);
+        }
+      } else {
+        lastSecBuzz = -1;
+      }
+      if (showOut && pos && watch.last) {
         const to = watch.last.nearest;
         const deg = bearingDeg(pos, to);
         const head = sensors.heading(now);
@@ -425,8 +695,26 @@ export function createGlow({ sensors, root }: GlowDeps): GlowScreen {
         meAcc: pos?.acc ?? null,
         myKind: view.role === '鬼' ? 'oni' : view.role === '逃走者' ? 'runner' : 'unknown',
         area,
+        jail,
         meOut: out,
+        mapOff: !!state.me?.lead && !state.me.lead.map,
+        mzone: openZone(state.game),
       });
+      // 司令塔：自分の側のいま（誰が司令塔か・落ちたか）。配役が出てからゲームの終わりまで
+      const strip = leadStrip(state);
+      setHidden(leadBox, !strip);
+      if (strip) {
+        if (leadBox.dataset.tone !== strip.tone) leadBox.dataset.tone = strip.tone;
+        // ゲームの段階は地図に高さを譲る：ふだんは1行だけ。落ちた・落としたときだけ中身も出す
+        // 牢屋にいる司令塔の画面は牢屋の案内で埋まっているので、見出しだけ
+        const compact = (view.glow === 'live' && (strip.tone === 'mine' || strip.tone === 'crew')) || (strip.tone === 'down' && view.caught);
+        setHTML(leadBox, `<b>${inline(strip.head, UI.lang)}</b>${compact ? '' : `<span>${sent(strip.body)}</span>`}`);
+        if (strip.tone !== lastTone) {
+          // 落ちた・戻ったは震えて知らせる（最初に出たときは震えない）
+          if (lastTone !== '') vibrate(strip.tone === 'down' ? [200, 80, 200, 80, 400] : 120);
+          lastTone = strip.tone;
+        }
+      } else lastTone = '';
       // 光っている間は、ひとことの場所に「光っている」（全員の一覧に自分が入ったら「…」が取れる）
       const shown = view.glow === 'live' && lit;
       if (root && root.classList.contains('is-lit') !== shown) root.classList.toggle('is-lit', shown);
@@ -437,4 +725,10 @@ export function createGlow({ sensors, root }: GlowDeps): GlowScreen {
       }
     },
   };
+}
+
+/** いま開いている範囲のミッションの頂点（無ければ null） */
+export function openZone(game: ClientState['game'] | null | undefined): [number, number][] | null {
+  const m = game?.mission;
+  return m?.open && m.kind === 'zone' && m.zone ? m.zone.pts : null;
 }

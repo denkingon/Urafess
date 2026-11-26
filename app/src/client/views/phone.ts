@@ -13,8 +13,10 @@ export interface PhoneScreen {
   el: HTMLElement;
   /** 捕獲の画面などを差し込む場所（いちばん下。親指が届く） */
   slot: HTMLElement;
-  /** 走ると光るを差し込む場所。ゲームの段階は真ん中の絵の場所（光の地図）、その前は長押しの上（「オンにする」） */
+  /** 走ると光るを差し込む場所。ゲームの段階は真ん中の絵の場所（光の地図）、その前は長押しの上（困ったときの一言） */
   stage: HTMLElement;
+  /** 自分のページを開くボタン（試合の外だけ出す。出すかは main が決める） */
+  mine: HTMLButtonElement;
   update(view: PhoneView): void;
 }
 
@@ -38,13 +40,16 @@ export function createPhone(): PhoneScreen {
     <div class="p-bar" data-k="bar"></div>
     <div class="p-pic"><div class="p-box" data-k="pic"></div><div class="p-over u" data-k="over" hidden>×</div></div>
     <div class="stage" data-k="stage"></div>
-    <div class="p-time u" data-k="time" aria-live="polite"></div>
-    <div class="p-counts" data-k="counts"></div>
+    <div class="p-info">
+      <div class="p-time u" data-k="time" aria-live="polite"></div>
+      <div class="p-counts" data-k="counts"></div>
+    </div>
     <div class="p-word" data-k="word"></div>
     <div class="p-lit" data-k="lit" aria-live="polite"></div>
     <div class="p-note" data-k="note"></div>
     <div class="p-end u" data-k="end" hidden></div>
     <div class="slot" data-k="slot"></div>
+    <button type="button" class="p-mine" data-k="mine" hidden>${say(['自分のページ', 'MY PAGE'])}</button>
   `;
   const q = (k: string) => el.querySelector(`[data-k="${k}"]`) as HTMLElement;
   const parts = {
@@ -66,6 +71,7 @@ export function createPhone(): PhoneScreen {
     el,
     slot: q('slot'),
     stage: q('stage'),
+    mine: q('mine') as HTMLButtonElement,
     update(view) {
       const key = JSON.stringify(view);
       if (key === last) return;
@@ -83,6 +89,8 @@ export function createPhone(): PhoneScreen {
       // 走ると光る：ゲームの段階は、真ん中の絵の場所に光の地図を出す（絵は隠し、時間は小さめにする）
       el.classList.toggle('is-glow', view.glow === 'live');
       el.dataset.glow = view.glow;
+      // ゲームの段階は地図が主役：いつもの一言（隠れろ・探せ）はしまう。止まった・牢屋・捕まらない・見学のときだけ出す
+      el.classList.toggle('is-plain', view.glow === 'live' && view.role !== 'なし' && !view.paused && !view.caught && !((view.immuneMs ?? 0) > 0));
 
       // 夜の最後：SEE YOU AGAIN だけを真ん中に出す（段階バー・絵・人数は隠す）
       el.classList.toggle('is-ended', view.ended === true);
@@ -134,6 +142,7 @@ export function createPhone(): PhoneScreen {
       setHTML(parts.word, view.word ? say(view.word) : '');
       parts.note.hidden = !view.note;
       setHTML(parts.note, view.note ? sent(view.note) : '');
+      el.classList.toggle('has-note', !!view.note);
     },
   };
 }
