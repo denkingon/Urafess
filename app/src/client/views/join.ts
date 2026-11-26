@@ -1,4 +1,4 @@
-import { isDevName } from '../shisaku';
+import { goToProbe, isDevName, isTestName } from '../shisaku';
 import { esc, say, sent } from '../ui';
 
 /**
@@ -129,6 +129,11 @@ export function createJoin(actions: EntryActions, door: HostDoor = { href: '/hos
     // 名前「UraDev」は試作の棚への合言葉：入らずに棚を開く
     if (isDevName(name)) {
       location.assign('/shisaku');
+      return;
+    }
+    // 名前に「テスト」が入っていれば、名簿に入らずに位置の実測の部屋へ
+    if (isTestName(name)) {
+      goToProbe(name);
       return;
     }
     if (name) actions.join(name);
