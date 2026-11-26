@@ -17,7 +17,7 @@ import { positionAt } from '../src/shared/schedule';
 import { hostStatus, participantView } from '../src/shared/viewmodel';
 
 const PORT = Number(process.env.FUESHI_PORT ?? 8823);
-const TOKEN = 'fueshitoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `fueshi${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

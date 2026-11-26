@@ -16,7 +16,7 @@ import { GameClient, type Identity, type KeyValueStore } from '../src/client/cor
 import { GONE_NAME, HANDOFF_MAX_FAILS, type AccountView } from '../src/shared/account';
 
 const PORT = Number(process.env.ACCOUNT_PORT ?? 8799);
-const TOKEN = 'accttoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `acct${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

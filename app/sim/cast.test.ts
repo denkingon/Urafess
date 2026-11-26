@@ -17,7 +17,7 @@ import { GameClient, type KeyValueStore } from '../src/client/core/game-client';
 import type { RoleId } from '../src/shared/rules';
 
 const PORT = Number(process.env.CAST_PORT ?? 8814);
-const TOKEN = 'casttoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `cast${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

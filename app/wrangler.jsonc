@@ -24,5 +24,5 @@
     { "tag": "v2", "new_sqlite_classes": ["ProbeHub"] }
   ],
   "observability": { "enabled": true }
-  // 主催者用の合言葉 HOST_TOKEN は `wrangler secret put HOST_TOKEN` で入れる（ローカルは .dev.vars）
+  // 主催者用の合言葉 HOST_TOKEN は、もう使っていない（主催者の鍵は本部の名前。src/shared/hostkey.ts）
 }

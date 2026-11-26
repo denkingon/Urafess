@@ -30,7 +30,7 @@ import { MATES_STALE_MS, RUN_STALE_MS, START_LEAD_MS } from '../src/shared/rules
 import { positionAt } from '../src/shared/schedule';
 
 const PORT = Number(process.env.MATES_PORT ?? 8817);
-const TOKEN = 'glowtoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `mates${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

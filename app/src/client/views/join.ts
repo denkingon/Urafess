@@ -39,20 +39,7 @@ export interface JoinScreen {
   update(state: EntryState): void;
 }
 
-/** 主催者の入口（合言葉の画面）への道。ホーム画面のアプリには URL の欄が無いので、入室から行く */
-export interface HostDoor {
-  href: string;
-  /**
-   * 前は右上に「主催者 HOST」を出す印だった。いまは画面に入口のボタンを出さない（使っていない）：
-   * ニックネームに「UraHQ」と打つか、題「URAFESS」を長押しすると入る
-   */
-  visible: boolean;
-}
-
-/** 題の長押しで主催者の入口が開くまで */
-const DOOR_HOLD_MS = 1500;
-
-export function createJoin(actions: EntryActions, door: HostDoor = { href: '/host', visible: false }): JoinScreen {
+export function createJoin(actions: EntryActions): JoinScreen {
   const el = document.createElement('main');
   el.className = 'phone join';
   el.innerHTML = `
@@ -161,19 +148,6 @@ export function createJoin(actions: EntryActions, door: HostDoor = { href: '/hos
     }
     if (lastState) api.update(lastState);
   });
-  // 題の長押し：主催者の入口。画面には何も出さない（参加者には見せない道）
-  const title = el.querySelector('h1')!;
-  let hold: ReturnType<typeof setTimeout> | null = null;
-  const release = () => {
-    if (hold !== null) clearTimeout(hold);
-    hold = null;
-  };
-  title.addEventListener('pointerdown', () => {
-    release();
-    hold = setTimeout(() => location.assign(door.href), DOOR_HOLD_MS);
-  });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) title.addEventListener(type, release);
-  title.addEventListener('contextmenu', (e) => e.preventDefault());
   el.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest('button')?.dataset.a;
     switch (a) {

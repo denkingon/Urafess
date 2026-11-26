@@ -19,7 +19,7 @@ import { GameClient, type ChatSend, type KeyValueStore } from '../src/client/cor
 import { CHAT_GAP_MS, chatText, EMOJI, type ChatMsg } from '../src/shared/chat';
 
 const PORT = Number(process.env.CHAT_PORT ?? 8823);
-const TOKEN = 'chattoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `chat${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

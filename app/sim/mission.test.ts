@@ -14,7 +14,7 @@ import { CAPTURE_PHASE_INDEX } from '../src/shared/capture';
 import { isDone, positionAt } from '../src/shared/schedule';
 
 const PORT = Number(process.env.MISSION_PORT ?? 8797);
-const TOKEN = 'missiontoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `mission${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

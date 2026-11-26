@@ -5,17 +5,12 @@
  */
 
 /**
- * 主催者画面で決める合言葉の長さ（そろえたあとの字数）。
- * 当てずっぽうを止めるしくみが無い（何回でも試せる）ので、短いものは受けない
- */
-export const HOST_KEY_MIN = 8;
-export const HOST_KEY_MAX = 64;
-
-/**
  * 本部の名前。入室でニックネームにこれを打つと、参加者にならずに主催者（本部 HQ）として入る。
- * この名前そのものが、どの部屋でも効く合言葉になる（知っている人は誰でも入れる。変えるときはここを変える）
+ * この名前そのものが、どの部屋でも効くただ1つの鍵（知っている人は誰でも入れる。変えるときはここを変える）
  */
 export const HQ_NAME = 'UraHQ';
+/** 本部の名前として効くもの全部。短い「HQ」でも入れる（どちらを打っても同じ） */
+export const HQ_NAMES: readonly string[] = [HQ_NAME, 'HQ'];
 
 /** くらべる前の形にそろえる：全角半角をそろえ（NFKC）、小文字にし、空白を全部とる */
 export function normalizeHostKey(value: string): string {
@@ -31,7 +26,7 @@ export function sameHostKey(given: unknown, expected: unknown): boolean {
 
 /** 入室で打たれた名前が、本部の名前か（空白・大文字小文字・全角半角はどう打っても合う） */
 export function isHQName(name: unknown): boolean {
-  return sameHostKey(name, HQ_NAME);
+  return HQ_NAMES.some((n) => sameHostKey(name, n));
 }
 
 /**
@@ -51,13 +46,4 @@ export function hostKeyCandidates(raw: string | null | undefined): string[] {
   } catch {
     return [raw];
   }
-}
-
-/** 主催者画面で決める新しい合言葉が使えるか。short＝短すぎる、long＝長すぎる */
-export function checkNewHostKey(value: unknown): 'ok' | 'short' | 'long' {
-  if (typeof value !== 'string') return 'short';
-  const n = [...normalizeHostKey(value)].length;
-  if (n < HOST_KEY_MIN) return 'short';
-  if (n > HOST_KEY_MAX) return 'long';
-  return 'ok';
 }

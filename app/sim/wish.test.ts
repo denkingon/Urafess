@@ -17,7 +17,7 @@ import { GameClient, type KeyValueStore } from '../src/client/core/game-client';
 import type { RoleId } from '../src/shared/rules';
 
 const PORT = Number(process.env.WISH_PORT ?? 8812);
-const TOKEN = 'wishtoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `wish${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

@@ -15,7 +15,7 @@ import { positionAt } from '../src/shared/schedule';
 import { DEFAULT_SHRINK_PLAN, ZONE_STEP_AREA, zoneAt, type ShrinkPlan } from '../src/shared/shrink';
 
 const PORT = Number(process.env.SHRINK_PORT ?? 8839);
-const TOKEN = 'glowtoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `shrink${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;
