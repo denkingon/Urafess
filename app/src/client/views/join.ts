@@ -1,3 +1,4 @@
+import { isDevName } from '../shisaku';
 import { esc, say, sent } from '../ui';
 
 /**
@@ -42,7 +43,7 @@ export interface JoinScreen {
 export interface HostDoor {
   href: string;
   /**
-   * 右上に「主催者 HOST」、左上に「試作 LAB」（試作の棚）を出すか。一度主催者で入ったスマホにだけ出す（参加者には見せない）。
+   * 右上に「主催者 HOST」を出すか。一度主催者で入ったスマホにだけ出す（参加者には見せない）。
    * 出していないスマホでは、題「URAFESS」を長押しすると入口が開く
    */
   visible: boolean;
@@ -55,7 +56,7 @@ export function createJoin(actions: EntryActions, door: HostDoor = { href: '/hos
   const el = document.createElement('main');
   el.className = 'phone join';
   el.innerHTML = `
-    ${door.visible ? `<a class="door" href="${esc(door.href)}">${say(['主催者', 'HOST'])}</a><a class="door lab" href="/shisaku">${say(['試作', 'LAB'])}</a>` : ''}
+    ${door.visible ? `<a class="door" href="${esc(door.href)}">${say(['主催者', 'HOST'])}</a>` : ''}
     <h1 class="u">Urafess</h1>
     <section data-mode="name">
       <p class="lead">${sent(['ニックネームを入れて参加する。一度入れたら、次からは名前を押すだけで入れる', 'Enter a nickname to join. Next time, just tap your name'])}</p>
@@ -126,6 +127,11 @@ export function createJoin(actions: EntryActions, door: HostDoor = { href: '/hos
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = input.value.trim();
+    // 名前「UraDev」は試作の棚への合言葉：入らずに棚を開く
+    if (isDevName(name)) {
+      location.assign('/shisaku');
+      return;
+    }
     if (name) actions.join(name);
   });
   moveForm.addEventListener('submit', async (e) => {

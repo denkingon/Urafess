@@ -129,7 +129,7 @@ async function fetchLatest(msg: HTMLElement, btn: HTMLButtonElement): Promise<vo
   }
 }
 
-/** 参加者の画面の右下：スイッチが入っている間だけ出る印 */
+/** 参加者の画面の右端：スイッチが入っている間だけ出る印（押すと棚へ） */
 export function trialMark(count: number): HTMLElement {
   const a = document.createElement('a');
   a.className = 'sk-mark';
