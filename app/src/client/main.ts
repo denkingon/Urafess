@@ -14,6 +14,7 @@ import { SoundEmitter } from './sound/emitter';
 import { SoundListener } from './sound/listener';
 import { Sensors } from './sense';
 import { Perms } from './perms';
+import { adoptTryParam, onCount, trialOn } from './shisaku';
 import { callAccount, createAccount, errorText } from './views/account';
 import { createAnnounce } from './views/announce';
 import { createLookup, createLookupButton } from './views/lookup';
@@ -45,6 +46,7 @@ const route = location.pathname.replace(/\/+$/, '');
 const isHost = route === '/host';
 const isLab = route === '/lab';
 const isDebug = route === '/debug';
+const isShisaku = route === '/shisaku';
 const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/game/${gameId}/ws`;
 
 const storage: KeyValueStore = {
@@ -79,7 +81,14 @@ const WRONG_KEY = '合言葉が違う。打った字はそのまま残してあ�
 const screenKeeper = createScreenKeeper();
 const inMatch = (stage: string | undefined) => stage === 'assigned' || stage === 'timer';
 
-if (isDebug) {
+// 試作の棚：URL の ?try=名前 でスイッチを入れる・切る（このスマホが覚える。URL からは消す）
+if (adoptTryParam(params)) history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
+
+if (isShisaku) {
+  // 試作の棚（/shisaku）：スイッチの入・切と、単体で開く試作（?s=名前）。押したときにだけ読み込む
+  const screen = params.get('s');
+  void import('./views/shisaku').then((m) => (screen ? m.startTrialScreen(root, screen) : m.startShelf(root)));
+} else if (isDebug) {
   // デバッグ台：PC の1画面に参加者のスマホを並べる（本番の部屋 main では開かない）
   void import('./views/debug').then((m) => m.startDebugDesk(root, gameId));
 } else if (isLab) {
@@ -97,7 +106,9 @@ if (isDebug) {
   else startHost(token);
 } else {
   // 背景の地図：参加者の画面の後ろに SFC の地図を敷く（?bg=off で消せる）
-  if (params.get('bg') !== 'off') mountBackdrop();
+  if (params.get('bg') !== 'off' && !trialOn('bg-off')) mountBackdrop();
+  // 試作のスイッチが入っている間は、右下に印を出す（押すと棚へ。本番の見た目と違うことを忘れないため）
+  if (onCount() > 0) void import('./views/shisaku').then((m) => document.body.append(m.trialMark(onCount())));
   const path = installPath();
   if (path === 'line' && escapeLine()) {
     // LINE が外のブラウザで開き直す。この画面はこのまま閉じられる
@@ -480,6 +491,8 @@ function entryModeOf(phase: string): EntryMode | null {
 // ---------- 音の試し（/lab）・走りの試し（/lab?k=run） ----------
 
 function startLab(): void {
+  // 試作の棚から来たときの帰り道（ホーム画面のアプリには「戻る」が無い）
+  void import('./views/shisaku').then((m) => document.body.append(m.backLink()));
   if (params.get('k') === 'run') {
     root.replaceChildren(createRunLab(new Sensors()));
     return;

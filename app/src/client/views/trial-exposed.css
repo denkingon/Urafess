@@ -1,0 +1,20 @@
+/* 試作：位置がバレている（黄と黒の縞）。値はここだけで持つ（本番の画面には効かない） */
+.trial-exposed { --warn: #ffd400; position: relative; width: 100%; min-height: 100dvh; color: #f1ede4; font-family: "Hiragino Sans", system-ui, sans-serif; }
+/* 縁：黄と黒の斜めの縞。点滅しない。真ん中は抜く */
+.trial-exposed .tx-edge { position: fixed; inset: 0; z-index: 3; pointer-events: none; padding: 14px; opacity: 0;
+  background: repeating-linear-gradient(-45deg, var(--warn) 0 16px, #0b0c10 16px 32px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.trial-exposed.is-on .tx-edge { opacity: 1; }
+.trial-exposed .tx-tag { position: fixed; z-index: 4; top: calc(64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 8px; background: var(--warn); color: #0b0c10; white-space: nowrap; }
+.trial-exposed.is-on .tx-tag { display: flex; }
+.trial-exposed .tx-tag svg { width: 26px; height: 26px; }
+.trial-exposed .tx-tag b { font-size: 22px; font-weight: 900; }
+.trial-exposed .tx-tag span { font-family: "URAJI", "Hiragino Sans", system-ui, sans-serif; font-weight: 900; font-size: 20px; letter-spacing: .04em; }
+/* 自分の点：ふつうは月白の輪、バレている間は黄色 */
+.trial-exposed .tx-me { position: fixed; z-index: 2; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 5px solid #f1ede4; display: flex; align-items: center; justify-content: center; }
+.trial-exposed .tx-me i { width: 10px; height: 10px; border-radius: 50%; background: #f1ede4; }
+.trial-exposed.is-on .tx-me { border-color: var(--warn); box-shadow: 0 0 0 6px rgba(255, 212, 0, .22); }
+.trial-exposed.is-on .tx-me i { background: var(--warn); }
+.trial-exposed .tx-time { position: fixed; z-index: 2; right: 26px; top: calc(20px + env(safe-area-inset-top)); font-family: "URAJI", "Hiragino Sans", system-ui, sans-serif; font-weight: 900; font-size: 26px; font-variant-numeric: tabular-nums; }
+.trial-exposed .tx-flip { position: fixed; z-index: 4; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid #5a5a5a; background: rgba(14, 14, 14, .82); color: #f2f2f2; font: 700 15px/1 "Hiragino Sans", system-ui, sans-serif; white-space: nowrap; }
