@@ -152,3 +152,10 @@ export function adoptTryParam(params: URLSearchParams): boolean {
   params.delete('try');
   return true;
 }
+
+/**
+ * 棚への合言葉になる名前。入室の名前の欄・自分のページの「名前を変える」にこれを打つと、入らずに棚が開く（2026-11-26 本人の指定）。
+ * 大文字小文字・全角半角・前後や間の空白のちがいは同じとみなす。この名前では名簿に入れない
+ */
+export const DEV_NAME = 'UraDev';
+export const isDevName = (name: string): boolean => name.normalize('NFKC').replace(/\s+/g, '').toLowerCase() === DEV_NAME.toLowerCase();

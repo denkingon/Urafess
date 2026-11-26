@@ -1,3 +1,4 @@
+import { isDevName } from '../shisaku';
 import { HANDOFF_TTL_MS, type AccountError, type AccountView } from '../../shared/account';
 import type { Identity } from '../core/game-client';
 import { esc, glyph, say, sent, setHTML } from '../ui';
@@ -232,6 +233,11 @@ export function createAccount(deps: AccountDeps): AccountScreen {
     e.preventDefault();
     const name = input.value.trim();
     if (!name || busy) return;
+    // 名前「UraDev」は試作の棚への合言葉：名前は変えずに棚を開く
+    if (isDevName(name)) {
+      location.assign('/shisaku');
+      return;
+    }
     busy = true;
     showError('renameError', null);
     render();

@@ -55,3 +55,11 @@ describe('試作の棚', () => {
     expect(applyTry('', ['a'], LIST)).toEqual(['a']);
   });
 });
+
+describe('名前 UraDev は棚への合言葉', () => {
+  it('大文字小文字・全角・空白のちがいは同じ。ほかの名前は合わない', async () => {
+    const { isDevName } = await import('../src/client/shisaku');
+    for (const n of ['UraDev', 'uradev', ' URADEV ', 'Ura Dev', 'ＵｒａＤｅｖ']) expect(isDevName(n)).toBe(true);
+    for (const n of ['UraDev2', 'Ura', 'ゆう', '']) expect(isDevName(n)).toBe(false);
+  });
+});

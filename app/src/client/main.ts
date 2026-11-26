@@ -107,7 +107,7 @@ if (isShisaku) {
 } else {
   // 背景の地図：参加者の画面の後ろに SFC の地図を敷く（?bg=off で消せる）
   if (params.get('bg') !== 'off' && !trialOn('bg-off')) mountBackdrop();
-  // 試作のスイッチが入っている間は、右下に印を出す（押すと棚へ。本番の見た目と違うことを忘れないため）
+  // 試作のスイッチが入っている間は、右端に印を出す（押すと棚へ。本番の見た目と違うことを忘れないため）
   if (onCount() > 0) void import('./views/shisaku').then((m) => document.body.append(m.trialMark(onCount())));
   const path = installPath();
   if (path === 'line' && escapeLine()) {

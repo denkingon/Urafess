@@ -257,7 +257,6 @@
 .join h1 { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .join { position: relative; }
 .join a.door { position: absolute; top: calc(4px + env(safe-area-inset-top)); right: 8px; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 12px; color: var(--tsuki-muted); opacity: .6; font-size: var(--min); text-decoration: none; }
-.join a.door.lab { right: auto; left: 8px; }
 .join a.door .ja, .join a.door .en { display: inline; }
 .join a.door .en.u:not(.solo) { font-size: calc(var(--min) * 1.2); line-height: 1; }
 /* 合言葉の画面から参加者の画面へ戻る道 */
@@ -617,3 +616,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .player .perm-cta-l { animation: p-perm-pulse 1.2s ease-in-out infinite; }
 }
+
+/* 夜の終わり（SEE YOU AGAIN）でも「自分のページ」は出す：許可のお願いが残っているスマホでも隠さない。
+   名前を変える欄に UraDev と打って試作の棚へ入る道が、この画面からも通るように */
+.phone.player.is-ended .p-mine:not([hidden]) { display: flex; }
