@@ -8,7 +8,7 @@ import { REVEAL_COUNT_MS, REVEAL_LEAD_MS } from '../src/shared/rules';
 import { participantView } from '../src/shared/viewmodel';
 
 const PORT = Number(process.env.REVEAL_PORT ?? 8823);
-const TOKEN = 'revealtoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `reveal${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

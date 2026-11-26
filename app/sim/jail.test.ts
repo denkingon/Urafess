@@ -19,7 +19,7 @@ import { RESCUE_GAP_MS, RESCUE_IMMUNE_MS, START_LEAD_MS } from '../src/shared/ru
 import { boundaryTimes, positionAt } from '../src/shared/schedule';
 
 const PORT = Number(process.env.JAIL_PORT ?? 8811);
-const TOKEN = 'jailtoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `jail${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

@@ -20,7 +20,7 @@ import { CAMPUS_CENTER, START_LEAD_MS } from '../src/shared/rules';
 import { positionAt } from '../src/shared/schedule';
 
 const PORT = Number(process.env.KINDS_PORT ?? 8823);
-const TOKEN = 'kindstoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `kinds${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

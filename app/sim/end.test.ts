@@ -11,7 +11,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { GameClient, type KeyValueStore } from '../src/client/core/game-client';
 
 const PORT = Number(process.env.END_PORT ?? 8798);
-const TOKEN = 'endtoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `end${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

@@ -21,7 +21,7 @@ import { LaggySocket } from './laggy-socket';
 
 const N = 16;
 const PORT = Number(process.env.SIM_PORT ?? 8797);
-const TOKEN = 'simtoken';
+const TOKEN = 'UraHQ'; // 主催者の鍵は本部の名前だけ
 const GAME = `cap${Date.now()}`;
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_URL = `ws://127.0.0.1:${PORT}/api/game/${GAME}/ws`;

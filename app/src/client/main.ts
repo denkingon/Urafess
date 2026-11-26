@@ -75,7 +75,8 @@ function safeSet(k: string, v: string): void {
 
 /** このスマホは主催者で入ったことがある（前は入室の右上に「主催者 HOST」を出す印だった。いまは出さない） */
 const HOST_DEVICE_KEY = 'urafess:host-device';
-const WRONG_KEY = '合言葉が違う。打った字はそのまま残してある';
+/** 参加者の入室の画面（主催者で入れなかった端末を送る先） */
+const joinHref = `/${gameId === 'main' ? '' : `?g=${gameId}`}`;
 
 /** 試合中（配役〜タイマー）は画面を消さない */
 const screenKeeper = createScreenKeeper();
@@ -94,15 +95,10 @@ if (isShisaku) {
 } else if (isLab) {
   startLab();
 } else if (isHost) {
-  // 主催者用の合言葉は、合言葉の欄に打つ（一度通ればこの端末が覚える）。URL の ?token= で渡してもいい（URL からは消す）
-  const fromUrl = params.get('token');
-  if (fromUrl) {
-    storage.set('urafess:host-token', fromUrl);
-    params.delete('token');
-    history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`);
-  }
+  // 主催者で入る道は1つ：入室の名前に「HQ」（か「UraHQ」）と打つ。そのときこの端末が覚える。
+  // 覚えていない端末で /host を開いたら、入室へ送る（合言葉の画面は無くした）
   const token = storage.get('urafess:host-token');
-  if (!token) showTokenForm();
+  if (!token) location.replace(joinHref);
   else startHost(token);
 } else {
   // 背景の地図：参加者の画面の後ろに SFC の地図を敷く（?bg=off で消せる）
@@ -251,10 +247,6 @@ function startPlayer(): void {
       client.adopt(r.value);
       return null;
     },
-  }, {
-    href: hostHref,
-    // 入室に主催者の入口のボタンは出さない（入るのは名前「UraHQ」か題の長押し）
-    visible: storage.get(HOST_DEVICE_KEY) === '1' || !!storage.get('urafess:host-token'),
   });
   // 入室画面が最後に出していた姿（「入っている…」の間も、押した画面のまま待つ）
   let entryMode: EntryMode = 'name';
@@ -565,27 +557,6 @@ function startHost(token: string): void {
       if (!res.ok) throw new Error(`photos ${res.status}`);
       return res.json();
     },
-    changeKey: async (value) => {
-      try {
-        const res = await fetch(`/api/game/${gameId}/key`, {
-          method: 'POST',
-          headers: { ...hostHeaders, 'content-type': 'application/json' },
-          body: JSON.stringify({ key: value }),
-          cache: 'no-store',
-        });
-        if (res.status === 204) {
-          mode.token = value;
-          hostHeaders['x-host-token'] = encodeHostKey(value);
-          storage.set('urafess:host-token', value);
-          return 'ok';
-        }
-        if (res.status === 403) return 'denied';
-        if (res.status === 400) return ((await res.json().catch(() => null)) as { error?: string } | null)?.error === 'long' ? 'long' : 'short';
-        return 'offline';
-      } catch {
-        return 'offline';
-      }
-    },
   };
   // 本部（新しい主催者画面）：前の画面は残してあり、この端末で切りかえる（/host?hq=1 でも本部になる）
   if (params.get('hq') === '1') storage.set('urafess:hq', '1');
@@ -622,8 +593,9 @@ function startHost(token: string): void {
     screenKeeper.set(inMatch(s.game?.stage));
     if (s.phase === 'denied') {
       screenKeeper.set(false);
+      // 覚えていた鍵が通らない（前の合言葉など）：忘れて入室へ送る。入り直すには名前に HQ と打つ
       storage.remove('urafess:host-token');
-      showTokenForm(WRONG_KEY, mode.token);
+      location.replace(joinHref);
       return false;
     }
     if (s.host && storage.get(HOST_DEVICE_KEY) !== '1') storage.set(HOST_DEVICE_KEY, '1');
@@ -643,74 +615,6 @@ function startHost(token: string): void {
   });
 }
 
-
-/**
- * 主催者の入口。合言葉は見える字で打つ（伏せ字の欄だと、スマホは日本語のキーボードに切り替えられない）。
- * 空白・大文字小文字・全角半角はどう打っても合う。合っているのを確かめてから、この端末に覚えさせる
- */
-function showTokenForm(error?: string, tried = ''): void {
-  const el = document.createElement('main');
-  el.className = 'phone join host-door';
-  el.innerHTML = `
-    <h1>主催者</h1>
-    <form>
-      <label for="token">主催者用の合言葉</label>
-      <input id="token" name="token" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
-      <p class="note">空白・大文字小文字・全角半角は、どう打っても合う。一度入れば、このスマホが覚える</p>
-      <p class="error" role="alert" hidden></p>
-      <button type="submit">入る</button>
-    </form>
-    <div class="spacer"></div>
-    <a class="quiet" href="/${gameId === 'main' ? '' : `?g=${gameId}`}">参加者の画面へ</a>`;
-  const input = el.querySelector('input')!;
-  const errorEl = el.querySelector('.error') as HTMLElement;
-  const submit = el.querySelector('button')!;
-  const showError = (message: string | null) => {
-    errorEl.hidden = !message;
-    errorEl.textContent = message ?? '';
-  };
-  input.value = tried;
-  showError(error ?? null);
-  let busy = false;
-  // 打ち直しはじめたら「違う」を消す
-  input.addEventListener('input', () => showError(null));
-  el.querySelector('form')!.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const value = input.value.trim();
-    if (!value || busy) return;
-    busy = true;
-    submit.disabled = true;
-    submit.textContent = '確かめている…';
-    showError(null);
-    const verdict = await checkHostKey(value);
-    if (verdict === 'ok' || verdict === 'unknown') {
-      // unknown＝確かめる口が無いサーバー。前と同じく、つないでから決まる
-      storage.set('urafess:host-token', value);
-      location.reload();
-      return;
-    }
-    busy = false;
-    submit.disabled = false;
-    submit.textContent = '入る';
-    showError(verdict === 'wrong' ? WRONG_KEY : 'つながらない。電波を確かめて、もう一度「入る」を押す');
-    input.focus();
-    if (verdict === 'wrong') input.select();
-  });
-  root.replaceChildren(el);
-  setTimeout(() => input.focus(), 0);
-}
-
-/** 合言葉が合っているかをサーバーに聞く。覚える前に確かめるので、間違えても打った字が消えない */
-async function checkHostKey(value: string): Promise<'ok' | 'wrong' | 'offline' | 'unknown'> {
-  try {
-    const res = await fetch(`/api/game/${gameId}/key`, { headers: { 'x-host-token': encodeHostKey(value) }, cache: 'no-store' });
-    if (res.status === 204) return 'ok';
-    if (res.status === 403) return 'wrong';
-    return 'unknown';
-  } catch {
-    return 'offline';
-  }
-}
 
 // ---------- 共通 ----------
 
