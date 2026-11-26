@@ -159,3 +159,19 @@ export function adoptTryParam(params: URLSearchParams): boolean {
  */
 export const DEV_NAME = 'UraDev';
 export const isDevName = (name: string): boolean => name.normalize('NFKC').replace(/\s+/g, '').toLowerCase() === DEV_NAME.toLowerCase();
+
+/**
+ * 実測への入口（2026-11-26 本人の指定「いつもの入口で、名前に『テスト』がある人は実測の部屋に入る。シンプルに」）。
+ * 入室の名前の欄・自分のページの「名前を変える」に「テスト」を含む名前を打つと、名簿に入らずに位置の実測の部屋（夜テスト /api/probe）へ移る。
+ * 打った名前は夜テストの呼び名の欄に先に入れておく。部屋を替えるときは PROBE_SESSION だけを書き換える
+ */
+export const PROBE_SESSION = 'gn8jvh285b';
+export const isTestName = (name: string): boolean => name.normalize('NFKC').includes('テスト');
+export const goToProbe = (name: string): void => {
+  try {
+    localStorage.setItem('probe:label', name.slice(0, 20));
+  } catch {
+    /* 使えないときは呼び名を自分で入れてもらう */
+  }
+  location.assign(`/api/probe?s=${PROBE_SESSION}`);
+};
