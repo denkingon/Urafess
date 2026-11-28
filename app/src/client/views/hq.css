@@ -209,3 +209,15 @@
 
 /* スマホの許可がまだの人（上の行のすぐ下） */
 .hq .perm-host { flex: none; margin: 10px 16px 0; border-radius: 6px; max-height: 30dvh; overflow-y: auto; }
+
+/* 前を向いて（LOOK UP）：スマホの本部では浮かせない。浮かせると下のタブと「押すもの」に被って押せなくなるので、
+   「押すもの」とタブの間に細い1行として並べる（PC はタブがないので左下に浮かせたまま） */
+@media (max-width: 1023.98px) {
+  .hq .hq-tabs { order: 2; }
+  .hq .lookup-btn { order: 1; position: static; flex: none; padding: 0 16px 8px; }
+  .hq .lookup-btn button { width: 100%; flex-direction: row; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 6px;
+    border: 1px solid var(--muted); background: transparent; color: var(--tsuki); box-shadow: none; }
+  .hq .lookup-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .hq .lookup-btn[data-on="1"] button { background: var(--chikko); border-color: var(--chikko); color: var(--yami); }
+  .hq .lookup-btn[data-on="1"] span { color: var(--yami); }
+}
