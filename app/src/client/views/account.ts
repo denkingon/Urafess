@@ -1,4 +1,5 @@
 import { isHQName } from '../../shared/hostkey';
+import { linkDoor } from '../link';
 import { goToProbe, isDevName, isTestName } from '../shisaku';
 import { HANDOFF_TTL_MS, type AccountError, type AccountView } from '../../shared/account';
 import type { Identity } from '../core/game-client';
@@ -244,6 +245,12 @@ export function createAccount(deps: AccountDeps): AccountScreen {
     // 名前「UraDev」は試作の棚への合言葉：名前は変えずに棚を開く
     if (isDevName(name)) {
       location.assign('/shisaku');
+      return;
+    }
+    // 名前「りんく」「うらりんく」は QR とリンクのページへの合言葉：名前は変えずにページを開く
+    const door = linkDoor(name);
+    if (door) {
+      location.assign(door);
       return;
     }
     // 名前に「テスト」が入っていれば、名簿に入らずに位置の実測の部屋へ

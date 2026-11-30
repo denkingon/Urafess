@@ -1,0 +1,34 @@
+/* りんく／うらりんく（/link・/uralink）。道具の側なので色は使わない：白・黒・灰だけ */
+.links { gap: 24px; padding-top: calc(28px + env(safe-area-inset-top)); padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+.links h1 { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 900; }
+.links p { margin: 0; }
+.links .u { font-family: URAJI, "Hiragino Sans", system-ui, sans-serif; font-weight: 900; font-style: normal; letter-spacing: .04em; }
+.links .lk-head { display: flex; flex-direction: column; gap: 10px; }
+.links .lk-head p { font-size: 16px; line-height: 1.6; color: var(--quiet); }
+.links .lk-empty { color: var(--faint); font-size: 16px; }
+
+/* 大きい QR：白い板。人に見せる所なので、ここだけ明るい */
+.links .lk-big { background: var(--ink); color: var(--bg); border-radius: 14px; padding: 12px 12px 12px; scroll-margin-top: calc(12px + env(safe-area-inset-top)); }
+.links .lk-big svg { display: block; width: 100%; height: auto; }
+.links .lk-big path { fill: var(--bg); }
+.links .lk-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 6px 0; }
+.links .lk-cap b { font-size: 18px; font-weight: 900; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.links .lk-cap span { font-size: 16px; white-space: nowrap; }
+
+.links section { display: flex; flex-direction: column; }
+.links .lk-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line-strong); }
+.links h2 { margin: 0; font-size: 18px; font-weight: 900; }
+.links .lk-h span { font-size: 16px; color: var(--faint); white-space: nowrap; }
+
+/* 行：左＝開く、右＝どの行にも同じ2つの印（QR・コピー） */
+.links .lk-row { display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.links .lk-open { flex: 1 1 auto; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 2px; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.links .lk-open b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 17px; font-weight: 700; line-height: 1.35; min-width: 0; }
+.links .lk-open b i { flex: 0 0 auto; font-size: 16px; color: var(--faint); white-space: nowrap; }
+.links .lk-open span { font-size: 16px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.links .lk-btn { flex: 0 0 auto; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--field); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.links .lk-btn svg { width: 26px; height: 26px; }
+/* いま大きい QR に出ている行：QR の印を白く塗る（色ではなく明るさで分ける） */
+.links .lk-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+.links .lk-back { align-self: flex-start; min-height: 48px; display: flex; align-items: center; color: var(--quiet); font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }

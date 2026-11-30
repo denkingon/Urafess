@@ -47,6 +47,7 @@ const isHost = route === '/host';
 const isLab = route === '/lab';
 const isDebug = route === '/debug';
 const isShisaku = route === '/shisaku';
+const isLink = route === '/link' || route === '/uralink';
 const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/game/${gameId}/ws`;
 
 const storage: KeyValueStore = {
@@ -89,6 +90,9 @@ if (isShisaku) {
   // 試作の棚（/shisaku）：スイッチの入・切と、単体で開く試作（?s=名前）。押したときにだけ読み込む
   const screen = params.get('s');
   void import('./views/shisaku').then((m) => (screen ? m.startTrialScreen(root, screen) : m.startShelf(root)));
+} else if (isLink) {
+  // りんく（/link）・うらりんく（/uralink）：QR とリンクをまとめたページ。開いたときにだけ読み込む
+  void import('./views/link').then((m) => m.startLinks(root, route === '/uralink'));
 } else if (isDebug) {
   // デバッグ台：PC の1画面に参加者のスマホを並べる（本番の部屋 main では開かない）
   void import('./views/debug').then((m) => m.startDebugDesk(root, gameId));
