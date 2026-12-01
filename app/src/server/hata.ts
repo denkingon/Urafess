@@ -1,0 +1,410 @@
+import { DurableObject } from 'cloudflare:workers';
+import {
+  HATA_DEFAULT,
+  countSides,
+  mergeRules,
+  newPlayer,
+  newState,
+  other,
+  ownShare,
+  step,
+  toLocal,
+  viewOf,
+  type HataEvent,
+  type HataMember,
+  type HataResult,
+  type HataRules,
+  type HataSnap,
+  type HataState,
+  type Side,
+} from '../shared/hata';
+import { SCRIPT_BOTS, scriptPositions, type ScriptMemo } from '../shared/hata-script';
+import type { Env } from './room';
+
+/**
+ * 旗（最小版）の部屋（/api/hata/<部屋>/…）。試作の棚の「旗」だけがつなぐ。本番のゲームの部屋（GameRoom）とは別のもの。
+ *
+ * /api/hata/<部屋>/ws?d=端末   … スマホがつなぐ WebSocket。位置を送り、1秒ごとに「自分の画面に映すもの」を受け取る
+ * /api/hata/<部屋>/log         … 記録（JSON）。?run=番号 で回を選ぶ。?ticks=0 で1秒ごとの行を省く
+ * /api/hata/<部屋>/clear       … 記録を消す（POST）
+ *
+ * ルールは shared/hata.ts。ここは、位置を集めて1秒ごとに進め、1人ずつに配り、あとで見るために書き残すだけ。
+ * 記録には位置が入る。部屋の名前を知っている人だけが見られる
+ */
+
+export const HATA_PATH = /^\/api\/hata\/([A-Za-z0-9_-]{1,40})\/(ws|log|clear)$/;
+
+const DEVICE_RE = /^[A-Za-z0-9_-]{6,40}$/;
+const TICK_MS = 1_000;
+/** 位置の誤差がこれより大きいときは、その位置を使わない（前の位置のまま） */
+const ACC_MAX_M = 50;
+/** つながりが切れてからこの時間は、最後の位置にいることにする。過ぎたら「どの円の中にもいない」 */
+const GONE_MS = 15_000;
+/** 記録を残す回の数 */
+const KEEP_RUNS = 8;
+
+const noStore = { 'cache-control': 'no-store' };
+
+interface Member {
+  id: string;
+  name: string;
+  side: Side | null;
+  /** 使っている位置（誤差が ACC_MAX_M 以内だった最後のもの） */
+  lat: number | null;
+  lon: number | null;
+  /** いちばん新しく届いた誤差 */
+  acc: number | null;
+  /** 最後につながっていた時刻 */
+  seen: number;
+}
+
+interface Script {
+  /** 始めた人 */
+  by: string;
+  side: Side;
+  anchor: { x: number; y: number };
+  fast: number;
+  memo: ScriptMemo;
+}
+
+interface Saved {
+  phase: 'lobby' | 'play';
+  rules: HataRules;
+  members: Record<string, Member>;
+  game: HataState | null;
+  origin: { lat: number; lon: number } | null;
+  script: Script | null;
+  run: number;
+  lastTick: number;
+  result: HataResult | null;
+}
+
+const fresh = (): Saved => ({ phase: 'lobby', rules: { ...HATA_DEFAULT }, members: {}, game: null, origin: null, script: null, run: 0, lastTick: 0, result: null });
+
+export class HataRoom extends DurableObject<Env> {
+  private readonly sql: SqlStorage;
+  private s: Saved = fresh();
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    ctx.blockConcurrencyWhile(async () => {
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS log (i INTEGER PRIMARY KEY AUTOINCREMENT, run INTEGER NOT NULL, at INTEGER NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL)`);
+      const saved = await ctx.storage.get<Saved>('room');
+      if (saved) this.s = { ...fresh(), ...saved };
+    });
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const kind = HATA_PATH.exec(url.pathname)?.[2];
+    if (kind === 'ws') return this.openSocket(request, url);
+    if (kind === 'log') return this.readLog(url);
+    if (kind === 'clear') {
+      if (request.method !== 'POST') return new Response('method not allowed', { status: 405 });
+      this.sql.exec(`DELETE FROM log`);
+      return Response.json({ ok: true }, { headers: noStore });
+    }
+    return new Response('not found', { status: 404 });
+  }
+
+  // ---------- つなぐ ----------
+
+  private async openSocket(request: Request, url: URL): Promise<Response> {
+    if (request.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
+    const device = url.searchParams.get('d') ?? '';
+    if (!DEVICE_RE.test(device)) return new Response('bad device', { status: 400 });
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
+    // 同じスマホの前の接続は閉じる（開き直したとき、2つ残さない）
+    for (const ws of this.ctx.getWebSockets()) {
+      if (this.deviceOf(ws) === device) this.shut(ws, 4000, 'replaced');
+    }
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ d: device });
+    this.s.members[device] ??= { id: device, name: '', side: null, lat: null, lon: null, acc: null, seen: Date.now() };
+    this.s.members[device].seen = Date.now();
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
+    this.send(server, this.snapFor(device, this.connected()));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  private deviceOf(ws: WebSocket): string | null {
+    const a = ws.deserializeAttachment() as { d?: unknown } | null;
+    return typeof a?.d === 'string' ? a.d : null;
+  }
+
+  private connected(): Set<string> {
+    const on = new Set<string>();
+    for (const ws of this.ctx.getWebSockets()) {
+      const d = this.deviceOf(ws);
+      if (d) on.add(d);
+    }
+    return on;
+  }
+
+  private shut(ws: WebSocket, code: number, reason: string): void {
+    try {
+      ws.close(code, reason);
+    } catch {
+      // すでに閉じている
+    }
+  }
+
+  private send(ws: WebSocket, msg: unknown): void {
+    try {
+      ws.send(JSON.stringify(msg));
+    } catch {
+      // 閉じかけ
+    }
+  }
+
+  async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
+    this.shut(ws, code === 1005 || code === 1006 ? 1000 : code, reason);
+  }
+
+  async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    if (typeof raw !== 'string' || raw.length > 2_000) return;
+    const id = this.deviceOf(ws);
+    const m = id ? this.s.members[id] : null;
+    if (!id || !m) return;
+    let msg: Record<string, unknown>;
+    try {
+      msg = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    const now = Date.now();
+    m.seen = now;
+    switch (msg.t) {
+      case 'pos': {
+        const { lat, lon, acc } = msg;
+        if (typeof lat !== 'number' || typeof lon !== 'number' || typeof acc !== 'number') return;
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(acc) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
+        m.acc = Math.round(acc);
+        const ok = acc <= ACC_MAX_M;
+        if (ok) {
+          m.lat = lat;
+          m.lon = lon;
+          this.s.origin ??= { lat, lon };
+        }
+        if (this.s.phase === 'play') this.write(now, 'fix', { id, lat, lon, acc: m.acc, used: ok });
+        return; // 配るのは次の1秒
+      }
+      case 'me': {
+        if (typeof msg.name === 'string') m.name = msg.name.normalize('NFKC').trim().slice(0, 12);
+        // 色は試合の外でだけ選べる（試合の中の色は、ルールが決める）。試合の途中で来た人は、色を選んだ時に入る
+        const playing = this.s.game?.players.some((p) => p.id === id) ?? false;
+        if (!playing && (msg.side === 0 || msg.side === 1 || msg.side === null)) m.side = msg.side;
+        break;
+      }
+      case 'rules':
+        if (this.s.phase !== 'lobby') return;
+        this.s.rules = mergeRules(this.s.rules, msg.rules);
+        break;
+      case 'start':
+        if (this.s.phase !== 'lobby' || m.side === null) return;
+        this.start(id, now, msg.script === true, msg.fast);
+        break;
+      case 'stop':
+        if (this.s.phase !== 'play') return;
+        this.finish(now, 'stopped');
+        break;
+      default:
+        return;
+    }
+    await this.save();
+    this.broadcast();
+  }
+
+  // ---------- 試合 ----------
+
+  private start(by: string, now: number, script: boolean, fast: unknown): void {
+    const on = this.connected();
+    const players = Object.values(this.s.members)
+      .filter((m) => on.has(m.id) && m.side !== null)
+      .map((m) => newPlayer(m.id, m.side as Side));
+    const me = this.s.members[by];
+    this.s.script = null;
+    if (script) {
+      const side = me.side as Side;
+      const anchor = me.lat !== null && me.lon !== null && this.s.origin ? toLocal(this.s.origin, me.lat, me.lon) : { x: 0, y: 0 };
+      this.s.script = { by, side, anchor, fast: fast === 4 || fast === 8 ? fast : 1, memo: { runAt: null } };
+      for (const b of SCRIPT_BOTS) players.push(newPlayer(b.id, b.foe ? other(side) : side));
+    }
+    this.s.game = newState(players);
+    this.s.phase = 'play';
+    this.s.run += 1;
+    this.s.lastTick = now;
+    this.s.result = null;
+    this.sql.exec(`DELETE FROM log WHERE run <= ?`, this.s.run - KEEP_RUNS);
+    this.write(now, 'start', {
+      rules: this.s.rules,
+      origin: this.s.origin,
+      script: script ? { by, fast: this.s.script?.fast } : null,
+      players: players.map((p) => ({ id: p.id, side: p.side, name: this.nameOf(p.id) })),
+    });
+  }
+
+  private finish(now: number, why: HataResult['why']): void {
+    const g = this.s.game;
+    if (!g) return;
+    this.s.result = { counts: countSides(g), sec: Math.round(g.t), why };
+    this.s.phase = 'lobby';
+    this.write(now, 'end', this.s.result);
+    this.s.game = null;
+    this.s.script = null;
+  }
+
+  private nameOf(id: string): string {
+    return this.s.members[id]?.name || SCRIPT_BOTS.find((b) => b.id === id)?.name || '';
+  }
+
+  /** 1秒ごと：位置を入れて、ルールを進めて、配る */
+  async alarm(): Promise<void> {
+    const now = Date.now();
+    const on = this.connected();
+    for (const id of on) {
+      const m = this.s.members[id];
+      if (m) m.seen = now;
+    }
+    if (this.s.phase === 'play' && this.s.game) {
+      this.advance(now, on);
+      await this.save();
+    } else {
+      // 試合の外：長くいない人は名簿から外す
+      for (const m of Object.values(this.s.members)) {
+        if (now - m.seen > 10 * 60_000) delete this.s.members[m.id];
+      }
+    }
+    this.broadcast(on);
+    if (on.size > 0 || this.s.phase === 'play') await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
+    else await this.save();
+  }
+
+  private advance(now: number, on: Set<string>): void {
+    const g = this.s.game as HataState;
+    const sc = this.s.script;
+    // あとから来た人（色を選んである人）も数に入れる
+    for (const m of Object.values(this.s.members)) {
+      if (on.has(m.id) && m.side !== null && !g.players.some((p) => p.id === m.id)) {
+        g.players.push(newPlayer(m.id, m.side));
+        this.write(now, 'join', { id: m.id, side: m.side, name: m.name });
+      }
+    }
+    for (const p of g.players) {
+      const m = this.s.members[p.id];
+      if (!m) continue; // 偽の人は下で置く
+      const alive = now - m.seen <= GONE_MS;
+      if (alive && m.lat !== null && m.lon !== null && this.s.origin) {
+        Object.assign(p, toLocal(this.s.origin, m.lat, m.lon), { here: true });
+      } else if (alive && sc) {
+        // ひとりで見る：位置が取れないスマホ（机の上・屋内）は、始めた場所に立っていることにする
+        Object.assign(p, sc.anchor, { here: true });
+      } else {
+        p.here = false;
+      }
+    }
+    const total = (Math.max(0, Math.min(5_000, now - this.s.lastTick)) / 1000) * (sc?.fast ?? 1);
+    this.s.lastTick = now;
+    const parts = Math.max(1, Math.ceil(total));
+    const events: HataEvent[] = [];
+    for (let i = 0; i < parts && !g.over; i++) {
+      if (sc) {
+        const mine = g.players.find((p) => p.id === sc.by);
+        const flag = g.flags.find((f) => f.id === (mine?.flag ?? mine?.bound));
+        const at = scriptPositions(g.t, sc.memo, flag ? ownShare(other(sc.side), flag.q) : null);
+        for (const p of g.players) {
+          const pos = at[p.id];
+          if (pos) Object.assign(p, { x: sc.anchor.x + pos.x, y: sc.anchor.y + pos.y, here: true });
+        }
+      }
+      events.push(...step(g, total / parts, this.s.rules));
+    }
+    for (const e of events) this.write(now, 'ev', { ...e, t: Math.round(g.t * 10) / 10 });
+    const r1 = (x: number) => Math.round(x * 10) / 10;
+    this.write(now, 'tick', {
+      t: r1(g.t),
+      flags: g.flags.map((f) => [f.id, Math.round(f.q * 1000) / 1000, f.n[0], f.n[1], f.out[0], f.out[1], f.slow ? 1 : 0]),
+      players: g.players.map((p) => [p.id, p.side, p.st === 'lost' ? 'lost' : p.bound !== null ? 'away' : p.flag !== null ? 'in' : 'out', p.here ? r1(p.x) : null, p.here ? r1(p.y) : null]),
+    });
+    if (g.over) this.finish(now, g.t >= this.s.rules.matchSec ? 'time' : 'one-color');
+  }
+
+  // ---------- 配る ----------
+
+  private snapFor(id: string, on: Set<string>): HataSnap {
+    const { phase, rules, game, run, result } = this.s;
+    const me = this.s.members[id];
+    const members: HataMember[] = [];
+    if (game) {
+      for (const p of game.players) {
+        const m = this.s.members[p.id];
+        members.push({
+          name: this.nameOf(p.id),
+          side: p.side,
+          on: m ? on.has(p.id) : true,
+          acc: m ? m.acc : null,
+          rough: m ? m.acc !== null && m.acc > ACC_MAX_M : false,
+          bot: !m,
+          you: p.id === id,
+          mode: viewOf(game, p.id)?.mode ?? null,
+        });
+      }
+    } else {
+      for (const m of Object.values(this.s.members)) {
+        if (!on.has(m.id)) continue;
+        members.push({ name: m.name, side: m.side, on: true, acc: m.acc, rough: m.acc !== null && m.acc > ACC_MAX_M, bot: false, you: m.id === id, mode: null });
+      }
+    }
+    const counts: [number, number] = game ? countSides(game) : [members.filter((m) => m.side === 0).length, members.filter((m) => m.side === 1).length];
+    return {
+      t: 's',
+      phase,
+      rules,
+      left: game ? Math.max(0, Math.round(rules.matchSec - game.t)) : null,
+      you: { name: me?.name ?? '', side: game?.players.find((p) => p.id === id)?.side ?? me?.side ?? null, view: game ? viewOf(game, id) : null },
+      members,
+      flags: game ? game.flags.map((f) => ({ id: f.id, q: f.q, n: f.n, out: f.out, live: f.live })) : [],
+      counts,
+      script: this.s.script !== null,
+      run,
+      result,
+    };
+  }
+
+  private broadcast(on: Set<string> = this.connected()): void {
+    for (const ws of this.ctx.getWebSockets()) {
+      const d = this.deviceOf(ws);
+      if (d) this.send(ws, this.snapFor(d, on));
+    }
+  }
+
+  // ---------- 残す ----------
+
+  private async save(): Promise<void> {
+    await this.ctx.storage.put('room', this.s);
+  }
+
+  private write(at: number, k: string, v: unknown): void {
+    this.sql.exec(`INSERT INTO log (run, at, k, v) VALUES (?, ?, ?, ?)`, this.s.run, at, k, JSON.stringify(v));
+  }
+
+  private readLog(url: URL): Response {
+    const runs = this.sql.exec<{ run: number; first: number; rows: number }>(`SELECT run, MIN(at) AS first, COUNT(*) AS rows FROM log GROUP BY run ORDER BY run`).toArray();
+    const want = Number(url.searchParams.get('run') ?? runs[runs.length - 1]?.run ?? 0);
+    const ticks = url.searchParams.get('ticks') !== '0';
+    const rows: unknown[] = [];
+    for (const r of this.sql.exec<{ at: number; k: string; v: string }>(`SELECT at, k, v FROM log WHERE run = ? ORDER BY i`, want)) {
+      if (!ticks && (r.k === 'tick' || r.k === 'fix')) continue;
+      let v: unknown = null;
+      try {
+        v = JSON.parse(r.v);
+      } catch {
+        // 壊れた行は中身なしで残す
+      }
+      rows.push({ at: r.at, k: r.k, v });
+    }
+    return new Response(JSON.stringify({ runs, run: want, rows }), { headers: { 'content-type': 'application/json; charset=utf-8', ...noStore } });
+  }
+}

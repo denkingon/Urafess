@@ -29,6 +29,14 @@ export interface Trial {
 
 export const TRIALS: readonly Trial[] = [
   {
+    id: 'hata',
+    kind: 'screen',
+    name: '旗（最小版）',
+    what: '2色・数の少ない側へ旗が降りる・加勢。画面は色だけ。位置で動く。本番の部屋とは別で、ひとりでも偽の4人と見られる',
+    since: '12/1',
+    load: () => import('./views/trial-hata'),
+  },
+  {
     id: 'bg-off',
     kind: 'switch',
     name: '背景の地図を消す',

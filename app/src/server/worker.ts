@@ -1,6 +1,8 @@
+import { HATA_PATH } from './hata';
 import { handleProbe } from './probe';
 import { GAME_PATH, type Env } from './room';
 
+export { HataRoom } from './hata';
 export { ProbeHub } from './probe';
 export { GameRoom } from './room';
 
@@ -13,6 +15,7 @@ export { GameRoom } from './room';
  * /api/game/<ゲームID>/photos … 主催者の合言葉つきで、全部の夜の写真の一覧
  * /api/game/<ゲームID>/me    … 自分のページ（本人の合い鍵つきで記録を見る・名前を変える・新しいスマホへ移す・名簿から消える）
  * /api/probe…                 … 夜テスト（位置・往復・回線・接続の切れ目を記録する画面と、その集計）
+ * /api/hata/<部屋>/ws・log・clear … 旗（最小版）の部屋。試作の棚の「旗」だけがつなぐ（server/hata.ts）
  * それ以外は画面（静的ファイル）。
  */
 export default {
@@ -24,6 +27,8 @@ export default {
       const stub = env.GAME.get(env.GAME.idFromName(m[1]), { locationHint: 'apac-ne' });
       return stub.fetch(request);
     }
+    const h = url.pathname.match(HATA_PATH);
+    if (h) return env.HATA.get(env.HATA.idFromName(h[1]), { locationHint: 'apac-ne' }).fetch(request);
     if (url.pathname === '/api/probe' || url.pathname.startsWith('/api/probe/')) return handleProbe(request, env, url);
     if (url.pathname.startsWith('/api/')) return new Response('not found', { status: 404 });
     return env.ASSETS.fetch(request);
