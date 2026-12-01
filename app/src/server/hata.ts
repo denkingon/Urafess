@@ -245,7 +245,11 @@ export class HataRoom extends DurableObject<Env> {
       rules: this.s.rules,
       origin: this.s.origin,
       script: script ? { by, fast: this.s.script?.fast } : null,
-      players: players.map((p) => ({ id: p.id, side: p.side, name: this.nameOf(p.id) })),
+      // 始まる前に届いていた位置も残す（止まっているスマホは、始まったあと位置を出し直さないことがある）
+      players: players.map((p) => {
+        const m = this.s.members[p.id];
+        return { id: p.id, side: p.side, name: this.nameOf(p.id), lat: m?.lat ?? null, lon: m?.lon ?? null, acc: m?.acc ?? null };
+      }),
     });
   }
 
