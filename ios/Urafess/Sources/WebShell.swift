@@ -9,6 +9,8 @@ final class WebShell: NSObject, ObservableObject {
     let webView: WKWebView
     private let geo = GeoBridge()
     private let haptics = Haptics()
+    /// 取り出している途中のファイル（主催者画面の記録など）の置き場所
+    private var downloads: [ObjectIdentifier: URL] = [:]
 
     override init() {
         let cfg = WKWebViewConfiguration()
@@ -102,6 +104,8 @@ extension WebShell: WKScriptMessageHandler {
 extension WebShell: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url else { return decisionHandler(.cancel) }
+        // ページが「ファイルとして取り出す」と言ったもの（主催者画面の記録の CSV）
+        if navigationAction.shouldPerformDownload { return decisionHandler(.download) }
         let mainFrame = navigationAction.targetFrame?.isMainFrame ?? true
         if !mainFrame || Site.isOurs(url) || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" {
             return decisionHandler(.allow)
@@ -109,6 +113,19 @@ extension WebShell: WKNavigationDelegate {
         // 外のリンク（LINE・地図・プレイリストなど）は Safari や相手のアプリで開く
         UIApplication.shared.open(url)
         decisionHandler(.cancel)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        // 画面に映せないものは、ファイルとして受け取る
+        decisionHandler(navigationResponse.canShowMIMEType ? .allow : .download)
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
@@ -129,6 +146,32 @@ extension WebShell: WKNavigationDelegate {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         // 長く裏にいてページが落とされたら、開き直す
         reload()
+    }
+}
+
+// MARK: - ファイルの取り出し（受け取ったら、共有の板を出す）
+
+extension WebShell: WKDownloadDelegate {
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let name = suggestedFilename.isEmpty ? "urafess" : (suggestedFilename as NSString).lastPathComponent
+        let url = dir.appendingPathComponent(name)
+        downloads[ObjectIdentifier(download)] = url
+        completionHandler(url)
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        guard let url = downloads.removeValue(forKey: ObjectIdentifier(download)), let top = topController else { return }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        top.present(sheet, animated: true)
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        if let url = downloads.removeValue(forKey: ObjectIdentifier(download)) {
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
     }
 }
 

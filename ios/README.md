@@ -26,19 +26,24 @@ UWB の捕獲はまだ入れていない（試作は本人の Mac の `~/urafess
 | `Urafess/Sources/GeoBridge.swift` | 位置を iPhone から取ってページへ渡す |
 | `Urafess/Sources/Haptics.swift` | 振動 |
 | `Urafess/Info.plist` | 許可の文言など |
+| `Urafess/PrivacyInfo.xcprivacy` | 集めるもの（位置）の申告 |
+| `build.sh` と `ExportOptions.plist` | 組み立て・TestFlight へ上げる |
+| `TESTFLIGHT.md` | TestFlight までの道のり、実機で確かめること、審査に出す文の下書き |
 | `Urafess/Assets.xcassets` | アイコン（`app/icon/icon-maskable.svg` から書き出した 1024px） |
 
 ## 組み立て方（Mac）
 
 ```sh
 cd ios
-xcodegen generate
-open Urafess.xcodeproj
+./build.sh check            # 署名なしで組み立てが通るか
+./build.sh sim              # シミュレーター向け
+./build.sh upload TEAM_ID   # 署名して TestFlight へ上げる
+open Urafess.xcodeproj      # Xcode で開く
 ```
 
 Xcode で自分の Apple ID のチームを選び、iPhone をつないで ▶ を押す。手元のサーバーで試すときは、Xcode の Scheme の環境変数に `URAFESS_URL` を入れる（Debug のときだけ効く）。
 
 ## 確かめたこと・まだのこと（2026-12-01）
 
-- 確かめた：Mac（Xcode 27.2）で Swift の型チェックと arm64 向けのコンパイルが通る。差し込む JavaScript を手元のウェブに入れて、位置の頼み方・位置の受け取り・振動の呼び出しが通る（偽の iPhone アプリ側で）
-- まだ：Xcode での組み立て（Xcode を一度開く必要がある）、iPhone の実機、マイクを開いている間の振動、捕獲の音、主催者画面の記録の取り出し（ダウンロード）、QR を読んだときにアプリで開くこと
+- 確かめた：Mac（Xcode 27.2）で `./build.sh check`（iPhone 向け・署名なし）が通る。差し込む JavaScript を手元のウェブに入れて、位置の頼み方・位置の受け取り・振動の呼び出しが通る（偽の iPhone アプリ側で）
+- まだ：iPhone の実機（`TESTFLIGHT.md` の「実機で確かめること」）、署名、QR を読んだときにアプリで開くこと
