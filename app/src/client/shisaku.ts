@@ -1,5 +1,6 @@
 /**
- * 試作の棚のしくみ（/shisaku）。試作を本番のアプリに「切った状態」で入れておき、自分のスマホでだけ入れて試す。
+ * UraDev の「道具」（前の「試作の棚」）のしくみ（/shisaku）。試作を本番のアプリに「切った状態」で入れておき、自分のスマホでだけ入れて試す。
+ * /shisaku を開くと UraDev：下のタブ「試合」「プレイヤー」「ルール設定」が旗（最小版）、「道具」がこの一覧。
  *
  * - 試作は下の一覧 TRIALS に1行足すだけで棚に並ぶ。棚の画面（views/shisaku.ts）は一覧から描くので、個別の画面は作らない
  * - スイッチ：参加者の画面を変える試作。コードの中で trialOn('名前') を見て枝分かれする。入・切はこのスマホだけが覚える
@@ -29,12 +30,13 @@ export interface Trial {
 
 export const TRIALS: readonly Trial[] = [
   {
-    id: 'hata',
+    // 旗そのもの（5人で試す入口）は UraDev の最初のタブ「試合」。ここは、偽の4人と見るだけの画面
+    id: 'hata-hitori',
     kind: 'screen',
-    name: '旗（最小版）',
-    what: '2色・数の少ない側へ旗が降りる・加勢。画面は色だけ。位置で動く。本番の部屋とは別で、ひとりでも偽の4人と見られる',
+    name: '旗をひとりで見る（偽の4人）',
+    what: '偽の4人が「加勢の1場面」を歩く。自分は立っているだけ。このスマホだけの部屋で動くので、みんなの試合には触れない。4倍速あり',
     since: '12/1',
-    load: () => import('./views/trial-hata'),
+    load: () => import('./views/trial-hata').then((m) => ({ mount: (root: HTMLElement) => m.mount(root, { solo: true }) })),
   },
   {
     id: 'bg-off',

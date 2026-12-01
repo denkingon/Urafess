@@ -87,9 +87,9 @@ const inMatch = (stage: string | undefined) => stage === 'assigned' || stage ===
 if (adoptTryParam(params)) history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
 
 if (isShisaku) {
-  // 試作の棚（/shisaku）：スイッチの入・切と、単体で開く試作（?s=名前）。押したときにだけ読み込む
+  // UraDev（/shisaku）：旗の試合・プレイヤー・ルール設定と、道具（スイッチの入・切、単体で開く試作 ?s=名前）。押したときにだけ読み込む
   const screen = params.get('s');
-  void import('./views/shisaku').then((m) => (screen ? m.startTrialScreen(root, screen) : m.startShelf(root)));
+  void import('./views/shisaku').then((m) => (screen ? m.startTrialScreen(root, screen) : m.startDev(root)));
 } else if (isLink) {
   // りんく（/link）・うらりんく（/uralink）：QR とリンクをまとめたページ。開いたときにだけ読み込む
   void import('./views/link').then((m) => m.startLinks(root, route === '/uralink'));

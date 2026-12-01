@@ -3,8 +3,8 @@ import { esc } from '../ui';
 import './shisaku.css';
 
 /**
- * 試作の棚（/shisaku）。一覧（shisaku.ts の TRIALS）から描くだけの画面。
- * 道具の側なので色は使わない（白・黒・灰）。色があるのは試作の中身だけ。
+ * UraDev（/shisaku）。下にタブ：「試合」「プレイヤー」「ルール設定」は旗（views/trial-hata.ts）、「道具」がここ（前の「試作の棚」）。
+ * 道具は一覧（shisaku.ts の TRIALS）から描くだけ。色は使わない（白・黒・灰）。色があるのは試作の中身だけ。
  */
 
 declare const __BUILD_AT__: string | undefined;
@@ -29,16 +29,31 @@ const row = (t: Trial, on: boolean): string =>
         <span class="sk-go" aria-hidden="true">→</span>
       </a>`;
 
-export function startShelf(root: HTMLElement): void {
-  const el = document.createElement('main');
-  el.className = 'phone shisaku';
+/** UraDev を開く：旗のタブ3つ＋道具。旗の画面が読み込めないとき（古い保存だけが残っている等）は、道具だけを出す */
+export async function startDev(root: HTMLElement): Promise<void> {
+  const tools = shelfPanel();
+  try {
+    const m = await import('./trial-hata');
+    m.mount(root, { tools });
+  } catch {
+    const main = document.createElement('main');
+    main.className = 'phone';
+    main.append(tools);
+    root.replaceChildren(main);
+  }
+}
+
+/** 道具（前の「試作の棚」）の中身 */
+export function shelfPanel(): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'shisaku';
   const draw = () => {
     const on = new Set(readOn());
     const sw = switches();
     const sc = screens();
     el.innerHTML = `
       <header class="sk-head">
-        <h1>試作の棚</h1>
+        <h1>道具</h1>
         <p>このスマホだけに効く。ほかの人の画面は変わらない。</p>
         <div class="sk-ver"><span>この版　<b>${esc(buildStamp())}</b></span><button type="button" data-a="update">新しい版を取りに行く</button></div>
         <p class="sk-msg" data-k="msg" hidden></p>
@@ -73,14 +88,14 @@ export function startShelf(root: HTMLElement): void {
       void fetchLatest(el.querySelector<HTMLElement>('[data-k="msg"]')!, btn);
     }
   });
-  root.replaceChildren(el);
+  return el;
 }
 
-/** 単体で開く試作（/shisaku?s=名前）。左上に、棚へ戻る道だけ足す */
+/** 単体で開く試作（/shisaku?s=名前）。左上に、道具へ戻る道だけ足す。?s=hata（前のリンク）と知らない名前は UraDev へ */
 export async function startTrialScreen(root: HTMLElement, id: string): Promise<void> {
   const t = TRIALS.find((x) => x.id === id && x.kind === 'screen' && x.load);
   if (!t?.load) {
-    startShelf(root);
+    await startDev(root);
     return;
   }
   const m = await t.load();
@@ -88,12 +103,12 @@ export async function startTrialScreen(root: HTMLElement, id: string): Promise<v
   document.body.append(backLink());
 }
 
-/** 試作の画面から棚へ戻る道（ホーム画面のアプリには「戻る」が無い） */
+/** 試作の画面から道具へ戻る道（ホーム画面のアプリには「戻る」が無い） */
 export function backLink(): HTMLElement {
   const a = document.createElement('a');
   a.className = 'sk-return';
-  a.href = '/shisaku';
-  a.textContent = '← 棚';
+  a.href = '/shisaku?t=tools';
+  a.textContent = '← 道具';
   return a;
 }
 
@@ -133,7 +148,7 @@ async function fetchLatest(msg: HTMLElement, btn: HTMLButtonElement): Promise<vo
 export function trialMark(count: number): HTMLElement {
   const a = document.createElement('a');
   a.className = 'sk-mark';
-  a.href = '/shisaku';
+  a.href = '/shisaku?t=tools';
   a.textContent = `試作 ${count}`;
   return a;
 }
