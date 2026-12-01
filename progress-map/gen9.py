@@ -81,9 +81,11 @@ def relayout(order=None, rimq=None):
         out = [(0.0, nd["fs"] / 2, nd["r"], nd["r"] + nd["len"])]
         q = math.radians(th)
         ex = lambda f: f * (abs(math.cos(q)) + abs(math.sin(q))) / 2  # ボードの beside() と同じ
+        qs = math.radians(th + math.degrees(K * math.log(650.0 / max(30.0, min(nd["r"], 650.0)))) - math.degrees(math.atan(K)))  # ねじったあとの列の向き
+        exs = FSAT * (abs(math.cos(qs)) + abs(math.sin(qs))) / 2
         for sd, slot, ln in nd["sat"]:
             if sd == side:
-                out.append((ex(nd["fs"]) + 5 + ex(FSAT) + slot * (2 * ex(FSAT) + 3), FSAT / 2, nd["r"], nd["r"] + ln))
+                out.append((ex(nd["fs"]) + 5 + ex(FSAT) + slot * (2 * exs / cosp + 3), FSAT / 2, nd["r"], nd["r"] + ln))
         return out
 
     def asin_deg(x):
@@ -474,7 +476,9 @@ B_JS = HEAD_JS + r"""  // 字を中心からの光線に沿って並べる（読
     // 合流先の字の脇：同じ向きに並んで走る列。どちら側の何列目かは表で決めてある（来た側に付く）
     var ext = function (fs, a) { var q = a * Math.PI / 180; return fs * (Math.abs(Math.cos(q)) + Math.abs(Math.sin(q))) / 2; };
     var beside = function (m, P) {
-      var d = ext(P.fs, P.a) + 5 + ext(FSAT, P.a) + m.slot * (2 * ext(FSAT, P.a) + 3), q = P.a * Math.PI / 180;
+      // 2列目から先の間は、ねじったあとの向きで測る（ねじると列の間が詰まり、斜めの列は字の角がぶつかるため。12/01）
+      var as = P.a + twd(P.r) - PITCH, cp = Math.cos(PITCH * Math.PI / 180);
+      var d = ext(P.fs, P.a) + 5 + ext(FSAT, P.a) + m.slot * (2 * ext(FSAT, as) / cp + 3), q = P.a * Math.PI / 180;
       return [-Math.sin(q) * m.side * d, Math.cos(q) * m.side * d];
     };
     // 2周目：合流したものは合流先について動く
@@ -604,7 +608,7 @@ def plans_footer(top):
     return (f'<div data-part="plans" style="position: absolute; left: 64px; top: {top}px; width: 1592px; pointer-events: none">'
             '<div style="display: flex; align-items: baseline; gap: 14px; border-top: 1px solid #2A2C31; padding-top: 14px; margin-bottom: 14px">'
             '<span style="font-size: 20px; line-height: 24px; font-weight: 900; color: #ECECEA">これから</span>'
-            '<span style="font-size: 12px; line-height: 16px; color: #A3A3A0">会話から拾ったやりたいこと。本番は 11/17（火）の想定。順番は未定。└ ＝合流したもの（合流先の下に並ぶ）</span></div>'
+            '<span style="font-size: 12px; line-height: 16px; color: #A3A3A0">会話から拾ったやりたいこと。' + D.HONBAN + '。順番は未定。└ ＝合流したもの（合流先の下に並ぶ）</span></div>'
             '<div style="display: flex; gap: 40px; align-items: flex-start">' + col("A") + col("B") + col("C") + '</div>'
             '<span data-part="plans-end" style="display: none"></span></div>')
 
