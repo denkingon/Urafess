@@ -153,7 +153,7 @@ const PAGE_KEY = 'urafess:dev-page';
 
 export interface MountOpts {
   /** DEV の画面に入れる、旗ゲーム以外の中身（views/shisaku.ts が作る） */
-  dev?: { commonTop: HTMLElement; commonBottom: HTMLElement; dorokei: HTMLElement };
+  dev?: { commonTop: HTMLElement; commonBottom: HTMLElement; dorokei: HTMLElement; /** 共通設定を開いたとき（マップ・チャットの設定は、そのとき初めて本部としてつなぐ） */ onCommon?: () => void };
   /** 最初に開くゲーム（前のリンク /shisaku?s=hata から） */
   page?: string;
   /** 偽物のテスト：偽の4人と、自分だけの部屋で。タブは出さない */
@@ -451,6 +451,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
 
     // ---------- タブと、ゲーム本編設定の中のページ ----------
     for (const el of lobby.querySelectorAll<HTMLElement>('.ht-tab')) el.hidden = el.dataset.tab !== tab;
+    if (tab === 'common') opts.dev?.onCommon?.();
     for (const el of lobby.querySelectorAll<HTMLElement>('.ht-page')) el.hidden = el.dataset.page !== page;
     setHTML(
       part('tabs'),

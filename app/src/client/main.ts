@@ -87,9 +87,9 @@ const inMatch = (stage: string | undefined) => stage === 'assigned' || stage ===
 if (adoptTryParam(params)) history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
 
 if (isShisaku) {
-  // UraDev（/shisaku）：旗の試合・プレイヤー・ルール設定と、道具（スイッチの入・切、単体で開く試作 ?s=名前）。押したときにだけ読み込む
+  // DEV の画面（/shisaku。名前の欄に UraDev）：ゲーム本編設定・共通設定・プレイヤー一覧と、単体で開く試作（?s=名前）。押したときにだけ読み込む
   const screen = params.get('s');
-  void import('./views/shisaku').then((m) => (screen ? m.startTrialScreen(root, screen) : m.startDev(root)));
+  void import('./views/shisaku').then((m) => (screen ? m.startTrialScreen(root, screen, devHostSettings) : m.startDev(root, undefined, devHostSettings)));
 } else if (isLink) {
   // りんく（/link）・うらりんく（/uralink）：QR とリンクをまとめたページ。開いたときにだけ読み込む
   void import('./views/link').then((m) => m.startLinks(root, route === '/uralink'));
@@ -619,6 +619,47 @@ function startHost(token: string): void {
   });
 }
 
+
+// ---------- DEV の画面の共通設定：マップ・チャット ----------
+
+/**
+ * DEV の画面の「共通設定」に入れる、マップ（遊ぶ範囲・牢屋・範囲の縮小）とチャットの設定（2026-12-01 本人の指定で、本部から移した）。
+ * 作り直さず、管理人画面（createHost）を1つ作って、その中の2つの部品だけを見せる（本部が部品を並べ替えているのと同じやり方）。
+ * 部品は根っこ（el）の下にある限り前のしくみのまま動くので、根っこごと渡す。押したときに起きることは、前に本部で押したときと同じ。
+ * 主催者で入ったことのないスマホ（合言葉を覚えていない）では null
+ */
+function devHostSettings(): { el: HTMLElement; map: HTMLElement; chat: HTMLElement } | null {
+  const token = storage.get('urafess:host-token');
+  if (!token) return null;
+  const client = makeClient({ kind: 'host' as const, token });
+  const host = createHost({
+    command: (op, extra) => client.command(op, extra),
+    chat: (to, text) => client.hostChat(to, text),
+    downloadLog: async () => undefined,
+    photo: async () => null,
+    album: async () => ({ bytes: 0, photos: [] }),
+  });
+  loop(() => {
+    const s = client.state;
+    host.el.dataset.link = s.phase === 'denied' ? 'denied' : s.online && s.game ? 'on' : 'off';
+    if (s.phase === 'denied') return false;
+    host.update({
+      game: s.game,
+      host: s.host,
+      serverNow: client.serverNow() ?? Date.now(),
+      online: s.online,
+      lastReject: s.lastReject,
+      glow: s.glow,
+      mates: s.mates,
+      chat: s.chat,
+    });
+  });
+  return {
+    el: host.el,
+    map: host.el.querySelector<HTMLElement>('[data-k="area"]')!,
+    chat: host.el.querySelector<HTMLElement>('[data-k="chatSet"]')!,
+  };
+}
 
 // ---------- 共通 ----------
 
