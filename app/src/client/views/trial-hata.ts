@@ -370,10 +370,12 @@ export function mount(root: HTMLElement): void {
   let prevAt = 0;
   let beat = 0;
   let showNum = false;
+  let lastMode: HataView['mode'] | null = null;
 
   function startFlag(): void {
     if (raf) return;
     shown = null;
+    lastMode = null;
     prevAt = performance.now();
     raf = requestAnimationFrame(frame);
   }
@@ -386,6 +388,9 @@ export function mount(root: HTMLElement): void {
     prevAt = now;
     const ago = Math.min(3, (now - snapAt) / 1000);
     const want = lookOf(s.you.view, ago);
+    // 敗れた瞬間：画面は相手の色で埋まっている。そこから、色の抜けた自分の色へ移る（相手の色が上へ引いていく絵にしない）
+    if (s.you.view.mode === 'lost' && lastMode !== 'lost' && shown && shown.opp > 0.5) shown = { ...shown, opp: 0, own: shown.foe };
+    lastMode = s.you.view.mode;
     // なめらかに寄せる（一色 ⇄ 二色、色の変わり目）
     const k = 1 - Math.exp(-dt * 4);
     shown = shown
