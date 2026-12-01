@@ -9,6 +9,8 @@
 .hata-lobby header, .hata-lobby section { display: flex; flex-direction: column; gap: 10px; }
 .hata-lobby h2 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line-strong); font-size: 20px; font-weight: 900; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .hata-lobby h2 small { font-size: 14px; font-weight: 500; color: var(--quiet); }
+/* 「道具」のタブの中（views/shisaku.css）の見出しは、線を自分で引いている */
+.hata-lobby .shisaku h2 { padding-bottom: 0; border-bottom: 0; }
 .hata-lobby h3 { margin: 14px 0 0; font-size: 16px; font-weight: 700; line-height: 1.5; color: var(--ink); }
 .hata-lobby [data-k="knobs"] { display: flex; flex-direction: column; gap: 8px; }
 .hata-lobby [data-k="knobs"] h3:first-child { margin-top: 0; }
