@@ -32,7 +32,7 @@ const drained = (c: RGB): RGB => {
 /** 縁の細い線の太さ（画面の高さに対して） */
 const NEAR_SHARE = 0.022;
 /** 円から出たが旗に属したまま：自分の色をどれだけ闇に寄せるか */
-const AWAY_DIM = 0.55;
+const AWAY_DIM = 0.45;
 
 /** 旗の画面に映すもの（色と、相手の色が上からどこまで降りているか） */
 export interface Look {
@@ -326,7 +326,7 @@ export function mount(root: HTMLElement): void {
     setHTML(
       part('result'),
       r
-        ? `<h2>前の回</h2><p>${esc(WHY[r.why])}（${clock(r.sec)}）。終わったとき　朱 ${r.counts[0]}・月白 ${r.counts[1]}</p><p><a href="/api/hata/${esc(room)}/log" target="_blank" rel="noopener">記録を見る（JSON。位置が入っている）</a></p>`
+        ? `<h2>前の回</h2><p>${esc(WHY[r.why])}（${clock(r.sec)}）。終わったとき　朱 ${r.counts[0]}・月白 ${r.counts[1]}</p><p><a href="/api/hata/${esc(room)}/log?d=${esc(device)}" target="_blank" rel="noopener">記録を見る（JSON。位置が入っている。この部屋に入ったスマホだけが開ける）</a></p>`
         : '',
     );
   }

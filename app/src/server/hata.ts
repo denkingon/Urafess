@@ -25,11 +25,12 @@ import type { Env } from './room';
  * 旗（最小版）の部屋（/api/hata/<部屋>/…）。試作の棚の「旗」だけがつなぐ。本番のゲームの部屋（GameRoom）とは別のもの。
  *
  * /api/hata/<部屋>/ws?d=端末   … スマホがつなぐ WebSocket。位置を送り、1秒ごとに「自分の画面に映すもの」を受け取る
- * /api/hata/<部屋>/log         … 記録（JSON）。?run=番号 で回を選ぶ。?ticks=0 で1秒ごとの行を省く
- * /api/hata/<部屋>/clear       … 記録を消す（POST）
+ * /api/hata/<部屋>/log?d=端末   … 記録（JSON）。?run=番号 で回を選ぶ。?ticks=0 で1秒ごとの行を省く
+ * /api/hata/<部屋>/clear?d=端末 … 記録を消す（POST）
  *
  * ルールは shared/hata.ts。ここは、位置を集めて1秒ごとに進め、1人ずつに配り、あとで見るために書き残すだけ。
- * 記録には位置が入る。部屋の名前を知っている人だけが見られる
+ * 記録には位置が入るので、見られる・消せるのは、その部屋に入ったことのあるスマホだけ（端末の印 d が鍵になる。
+ * 部屋の名前はコードから分かるので、名前だけでは見せない）
  */
 
 export const HATA_PATH = /^\/api\/hata\/([A-Za-z0-9_-]{1,40})\/(ws|log|clear)$/;
@@ -99,6 +100,8 @@ export class HataRoom extends DurableObject<Env> {
     const url = new URL(request.url);
     const kind = HATA_PATH.exec(url.pathname)?.[2];
     if (kind === 'ws') return this.openSocket(request, url);
+    if (kind !== 'log' && kind !== 'clear') return new Response('not found', { status: 404 });
+    if (!this.wasHere(url.searchParams.get('d') ?? '')) return new Response('forbidden', { status: 403 });
     if (kind === 'log') return this.readLog(url);
     if (kind === 'clear') {
       if (request.method !== 'POST') return new Response('method not allowed', { status: 405 });
@@ -388,6 +391,21 @@ export class HataRoom extends DurableObject<Env> {
 
   private write(at: number, k: string, v: unknown): void {
     this.sql.exec(`INSERT INTO log (run, at, k, v) VALUES (?, ?, ?, ?)`, this.s.run, at, k, JSON.stringify(v));
+  }
+
+  /** この端末は、この部屋に入ったことがあるか（いまいる人か、残っている記録のどれかの回に出た人） */
+  private wasHere(device: string): boolean {
+    if (!DEVICE_RE.test(device)) return false;
+    if (this.s.members[device]) return true;
+    for (const r of this.sql.exec<{ v: string }>(`SELECT v FROM log WHERE k IN ('start', 'join')`)) {
+      try {
+        const v = JSON.parse(r.v) as { id?: string; players?: { id: string }[] };
+        if (v.id === device || v.players?.some((p) => p.id === device)) return true;
+      } catch {
+        // 壊れた行は見ない
+      }
+    }
+    return false;
   }
 
   private readLog(url: URL): Response {
