@@ -135,6 +135,10 @@ extension WebShell: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         failed = false
+        #if DEBUG
+        // シミュレーターで画面を撮るときだけ：読み込みのあとに流す JavaScript（Release には入らない）
+        if let js = ProcessInfo.processInfo.environment["URAFESS_DEBUG_JS"] { webView.evaluateJavaScript(js, completionHandler: nil) }
+        #endif
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
