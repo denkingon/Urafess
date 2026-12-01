@@ -1,10 +1,11 @@
-import { TRIALS, TRIAL_ROOM, readOn, screens, setAll, setTrial, switches, type Trial } from '../shisaku';
+import { TRIALS, TRIAL_ROOM, readOn, screens, setTrial, switches, type Trial } from '../shisaku';
 import { esc } from '../ui';
 import './shisaku.css';
 
 /**
- * UraDev（/shisaku）。下にタブ：「試合」「プレイヤー」「ルール設定」は旗（views/trial-hata.ts）、「道具」がここ（前の「試作の棚」）。
- * 道具は一覧（shisaku.ts の TRIALS）から描くだけ。色は使わない（白・黒・灰）。色があるのは試作の中身だけ。
+ * DEV の画面（/shisaku。名前の欄に UraDev）。下に3つの軸：「ゲーム本編設定」「共通設定」「プレイヤー一覧」（2026-12-01 本人の指定）。
+ * 軸と旗ゲームの中身は views/trial-hata.ts が描く。ここは、共通設定とドロケイに入れる中身（スイッチ・単体で開く画面・試しの部屋・この版）を作る。
+ * スイッチと画面は一覧（shisaku.ts の TRIALS）から描くだけ。色は使わない（白・黒・灰）。色があるのは試作の中身だけ。
  */
 
 declare const __BUILD_AT__: string | undefined;
@@ -29,60 +30,32 @@ const row = (t: Trial, on: boolean): string =>
         <span class="sk-go" aria-hidden="true">→</span>
       </a>`;
 
-/** UraDev を開く：旗のタブ3つ＋道具。旗の画面が読み込めないとき（古い保存だけが残っている等）は、道具だけを出す */
-export async function startDev(root: HTMLElement): Promise<void> {
-  const tools = shelfPanel();
+/** DEV の画面を開く。旗ゲームの画面が読み込めないとき（古い保存だけが残っている等）は、共通設定の中身だけを出す */
+export async function startDev(root: HTMLElement, page?: string): Promise<void> {
+  const dev = { commonTop: commonTop(), commonBottom: commonBottom(), dorokei: dorokeiPanel() };
   try {
     const m = await import('./trial-hata');
-    m.mount(root, { tools });
+    m.mount(root, { dev, page });
   } catch {
     const main = document.createElement('main');
     main.className = 'phone';
-    main.append(tools);
+    main.style.gap = '28px';
+    main.append(dev.commonTop, dev.commonBottom);
     root.replaceChildren(main);
   }
 }
 
-/** 道具（前の「試作の棚」）の中身 */
-export function shelfPanel(): HTMLElement {
+/** スイッチを押したら入・切を覚えて、描き直す */
+function panel(html: () => string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'shisaku';
-  const draw = () => {
-    const on = new Set(readOn());
-    const sw = switches();
-    const sc = screens();
-    el.innerHTML = `
-      <header class="sk-head">
-        <h1>道具</h1>
-        <p>このスマホだけに効く。ほかの人の画面は変わらない。</p>
-        <div class="sk-ver"><span>この版　<b>${esc(buildStamp())}</b></span><button type="button" data-a="update">新しい版を取りに行く</button></div>
-        <p class="sk-msg" data-k="msg" hidden></p>
-      </header>
-      <section>
-        <div class="sk-h"><h2>スイッチ<small>参加者の画面を変える</small></h2><span class="sk-count">入 ${on.size} / ${sw.length}</span></div>
-        <div class="sk-all"><button type="button" data-a="all-off"${on.size ? '' : ' disabled'}>全部切る</button><button type="button" data-a="all-on"${on.size === sw.length ? ' disabled' : ''}>全部入れる</button></div>
-        ${sw.length ? sw.map((t) => row(t, on.has(t.id))).join('') : '<p class="sk-empty">まだ無い</p>'}
-      </section>
-      <section>
-        <div class="sk-h"><h2>画面<small>単体で開く</small></h2><span class="sk-count">${sc.length}</span></div>
-        ${sc.length ? sc.map((t) => row(t, false)).join('') : '<p class="sk-empty">まだ無い</p>'}
-      </section>
-      <section>
-        <div class="sk-h"><h2>試しの部屋<small>本番の部屋とは別。名簿も記録も分かれる</small></h2></div>
-        <div class="sk-room"><a href="/?g=${TRIAL_ROOM}">参加者で入る</a><a href="/host?g=${TRIAL_ROOM}&hq=1">本部で入る</a></div>
-      </section>
-      <a class="sk-back" href="/">アプリへ戻る${on.size ? `（スイッチ ${on.size} を入れたまま）` : ''}</a>
-    `;
-  };
+  const draw = () => (el.innerHTML = html());
   draw();
   el.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest('button');
     if (!btn) return;
     if (btn.dataset.id) {
       setTrial(btn.dataset.id, btn.getAttribute('aria-checked') !== 'true');
-      draw();
-    } else if (btn.dataset.a === 'all-off' || btn.dataset.a === 'all-on') {
-      setAll(btn.dataset.a === 'all-on');
       draw();
     } else if (btn.dataset.a === 'update') {
       void fetchLatest(el.querySelector<HTMLElement>('[data-k="msg"]')!, btn);
@@ -91,11 +64,72 @@ export function shelfPanel(): HTMLElement {
   return el;
 }
 
-/** 単体で開く試作（/shisaku?s=名前）。左上に、道具へ戻る道だけ足す。?s=hata（前のリンク）と知らない名前は UraDev へ */
+/** 本部の画面へ（マップ・チャットの設定は、いまはそこにある） */
+const toHq = '<a class="sk-row sk-screen" href="/host?hq=1"><span class="sk-text"><b>本部の画面を開く</b></span><span class="sk-go" aria-hidden="true">→</span></a>';
+
+/** 共通設定の上：マップ・チャット（2026-12-01 本人「共通設定には、マップとかチャットの設定等を打ち込もう。」） */
+function commonTop(): HTMLElement {
+  return panel(() => {
+    const on = new Set(readOn());
+    const of = (group: Trial['group']) => switches().filter((t) => t.group === group);
+    return `
+      <section>
+        <div class="sk-h"><h2>マップ</h2></div>
+        ${of('map').map((t) => row(t, on.has(t.id))).join('')}
+        <p class="sk-note">遊ぶ範囲・牢屋の場所は、いまは本部の画面の「地図」で描く。</p>
+        ${toHq}
+      </section>
+      <section>
+        <div class="sk-h"><h2>チャット</h2></div>
+        ${of('chat').map((t) => row(t, on.has(t.id))).join('')}
+        <p class="sk-note">送れるもの（札・絵文字・数字）・牢屋の人の決まり・場所の名前は、いまは本部の画面の「話」で決める。</p>
+        ${toHq}
+      </section>
+    `;
+  });
+}
+
+/** 共通設定の下：ほかのスイッチ・単体で開く画面・この版 */
+function commonBottom(): HTMLElement {
+  return panel(() => {
+    const on = new Set(readOn());
+    const sw = switches().filter((t) => !t.group);
+    const sc = screens().filter((t) => !t.game);
+    return `
+      ${sw.length ? `<section><div class="sk-h"><h2>スイッチ<small>参加者の画面を変える</small></h2></div>${sw.map((t) => row(t, on.has(t.id))).join('')}</section>` : ''}
+      <section>
+        <div class="sk-h"><h2>画面<small>単体で開く</small></h2><span class="sk-count">${sc.length}</span></div>
+        ${sc.length ? sc.map((t) => row(t, false)).join('') : '<p class="sk-empty">まだ無い</p>'}
+      </section>
+      <section>
+        <div class="sk-h"><h2>この版</h2></div>
+        <div class="sk-ver"><span><b>${esc(buildStamp())}</b></span><button type="button" data-a="update">新しい版を取りに行く</button></div>
+        <p class="sk-msg" data-k="msg" hidden></p>
+      </section>
+      <a class="sk-back" href="/">アプリへ戻る${on.size ? `（スイッチ ${on.size} を入れたまま）` : ''}</a>
+    `;
+  });
+}
+
+/** ゲーム本編設定 →「ドロケイ」の中身。設定そのものは本部の画面にあるので、ここは入口だけ */
+function dorokeiPanel(): HTMLElement {
+  return panel(
+    () => `
+      <p class="sk-note">いまの本番のゲーム。時間・配役・プリセットなどの設定は、本部の画面にある。</p>
+      ${toHq}
+      <section>
+        <div class="sk-h"><h2>試しの部屋<small>本番の部屋とは別。名簿も記録も分かれる</small></h2></div>
+        <div class="sk-room"><a href="/?g=${TRIAL_ROOM}">参加者で入る</a><a href="/host?g=${TRIAL_ROOM}&hq=1">本部で入る</a></div>
+      </section>
+    `,
+  );
+}
+
+/** 単体で開く試作（/shisaku?s=名前）。左上に、戻る道だけ足す。?s=hata（前のリンク）は旗ゲームの設定へ、知らない名前は DEV の画面へ */
 export async function startTrialScreen(root: HTMLElement, id: string): Promise<void> {
   const t = TRIALS.find((x) => x.id === id && x.kind === 'screen' && x.load);
   if (!t?.load) {
-    await startDev(root);
+    await startDev(root, id === 'hata' ? 'hata' : undefined);
     return;
   }
   const m = await t.load();
@@ -103,12 +137,12 @@ export async function startTrialScreen(root: HTMLElement, id: string): Promise<v
   document.body.append(backLink());
 }
 
-/** 試作の画面から道具へ戻る道（ホーム画面のアプリには「戻る」が無い） */
+/** 試作の画面から DEV の画面へ戻る道（ホーム画面のアプリには「戻る」が無い）。見ていたタブへ戻る */
 export function backLink(): HTMLElement {
   const a = document.createElement('a');
   a.className = 'sk-return';
-  a.href = '/shisaku?t=tools';
-  a.textContent = '← 道具';
+  a.href = '/shisaku';
+  a.textContent = '← 戻る';
   return a;
 }
 
@@ -148,7 +182,7 @@ async function fetchLatest(msg: HTMLElement, btn: HTMLButtonElement): Promise<vo
 export function trialMark(count: number): HTMLElement {
   const a = document.createElement('a');
   a.className = 'sk-mark';
-  a.href = '/shisaku?t=tools';
+  a.href = '/shisaku?t=common';
   a.textContent = `試作 ${count}`;
   return a;
 }

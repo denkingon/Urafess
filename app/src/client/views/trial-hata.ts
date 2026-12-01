@@ -6,10 +6,11 @@ import './trial-hata.css';
 /**
  * 試作：旗（最小版）。計画 v2（2026-11-29）の「加勢の1場面」を、本物のスマホと夜の広場で試すための画面。
  *
- * - 入口（ロビー）：下にタブ。「試合」（色・位置・始める）／「プレイヤー」（一覧だけ）／「ルール設定」（つまみ）／「道具」（棚。UraDev から開いたとき）。
+ * - DEV の画面（2026-12-01 本人の指定）：下に3つの軸「ゲーム本編設定」「共通設定」「プレイヤー一覧」。
+ *   ゲーム本編設定に「しっぽとり」（まだ中身は無い）・「ドロケイ」・「旗ゲーム」が並び、「旗ゲーム」を押すと旗ゲームの設定（自分の色・始める・ルール設定）が開く。
  *   道具の側なので白・黒・灰。色があるのは、色を選ぶ2つと、プレイヤーの色の印だけ
- * - 名前は打たせない。アプリに入れてある名前をそのまま使う（無ければ仮の名前を付ける）。変えたい人は「プレイヤー」のいちばん下で変えられる
- * - ひとりで見る（偽の4人）は、入口には置かない。道具の「旗をひとりで見る」から、自分だけの部屋で開く（mount の solo）
+ * - 名前は打たせない。アプリに入れてある名前をそのまま使う（無ければ仮の名前を付ける）。変えたい人は「共通設定」で変えられる
+ * - 偽物のテスト（偽の4人）は、旗ゲームの設定のいちばん下から、自分だけの部屋で開く（mount の solo）
  * - 旗の画面：色だけ。一色＝円の外／縁に細い線＝円が近い／二色＝円の中（相手の色が上から曲線の境目で降りてくる）／
  *   二色のまま自分の色が暗い＝円から出たが旗に属したまま／色が抜ける＝敗れた／脈打つ＝残り2分
  * - 試合は旗の部屋（/api/hata/<部屋>）で進む。本番のゲームの部屋とは別で、本番の名簿にも記録にも入らない
@@ -140,13 +141,22 @@ export function kariName(device: string): string {
   return `${KARI[h % KARI.length]}${10 + (Math.floor(h / KARI.length) % 90)}`;
 }
 
-type Tab = 'game' | 'players' | 'rules' | 'tools';
+/** 下の3つの軸 */
+type Tab = 'game' | 'common' | 'players';
+const TABS: readonly Tab[] = ['game', 'common', 'players'];
+const TAB_NAME: Record<Tab, string> = { game: 'ゲーム本編設定', common: '共通設定', players: 'プレイヤー一覧' };
+/** ゲーム本編設定の中：''＝ゲームの一覧 */
+type Page = '' | 'shippo' | 'dorokei' | 'hata';
+const PAGES: readonly Page[] = ['', 'shippo', 'dorokei', 'hata'];
 const TAB_KEY = 'urafess:dev-tab';
+const PAGE_KEY = 'urafess:dev-page';
 
 export interface MountOpts {
-  /** 4つ目のタブ「道具」に入れる中身（UraDev から開いたとき。棚） */
-  tools?: HTMLElement;
-  /** ひとりで見る：偽の4人と、自分だけの部屋で。タブは出さない */
+  /** DEV の画面に入れる、旗ゲーム以外の中身（views/shisaku.ts が作る） */
+  dev?: { commonTop: HTMLElement; commonBottom: HTMLElement; dorokei: HTMLElement };
+  /** 最初に開くゲーム（前のリンク /shisaku?s=hata から） */
+  page?: string;
+  /** 偽物のテスト：偽の4人と、自分だけの部屋で。タブは出さない */
   solo?: boolean;
 }
 
@@ -161,9 +171,10 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
 
   // 名前：自分で変えたもの → アプリに入れてある名前 → 仮の名前
   let name = ((store.get('urafess:hata-name') ?? '').trim() || appName() || kariName(device)).slice(0, 12);
-  const tabs: Tab[] = solo ? ['game'] : opts.tools ? ['game', 'players', 'rules', 'tools'] : ['game', 'players', 'rules'];
-  const tabAsked = (params.get('t') ?? store.session(TAB_KEY) ?? '') as Tab;
-  let tab: Tab = tabs.includes(tabAsked) ? tabAsked : 'game';
+  const pageAsked = (opts.page ?? params.get('k') ?? (params.has('t') ? '' : store.session(PAGE_KEY)) ?? '') as Page;
+  let page: Page = solo ? 'hata' : PAGES.includes(pageAsked) ? pageAsked : '';
+  const tabAsked = (opts.page ? 'game' : (params.get('t') ?? store.session(TAB_KEY) ?? '')) as Tab;
+  let tab: Tab = !solo && TABS.includes(tabAsked) ? tabAsked : 'game';
   const sideHad = store.get('urafess:hata-side');
   let side: Side | null = sideHad === '0' ? 0 : sideHad === '1' ? 1 : null;
   let fast = 1;
@@ -176,36 +187,56 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
   const lobby = document.createElement('main');
   lobby.className = 'phone hata-lobby';
   lobby.classList.toggle('is-solo', solo);
-  lobby.innerHTML = `
+  const back = '<button type="button" class="ht-back" data-page-go="">← ゲーム本編設定</button>';
+  const hataPage = `
+    <header>
+      <h1>${solo ? '偽物のテスト' : '旗ゲーム'}</h1>
+      <p>${
+        solo
+          ? '偽の4人が「加勢の1場面」を歩く。自分は立っているだけ。このスマホだけの部屋で動くので、みんなの試合には触れない。'
+          : '最小版の試作。ここでの試合は、本番の部屋とは別で、本番の名簿にも記録にも入らない。'
+      }</p>
+      <p data-k="link"></p>
+    </header>
+    <section><h2>自分の色</h2><div class="ht-sides" data-k="sides"></div><div data-k="geo2"></div></section>
+    <section class="ht-go" data-k="go"></section>
+    ${solo ? '' : '<section><h2>ルール設定<small>部屋の全員に効く。値はどれも仮</small></h2><p data-k="lock"></p><div data-k="knobs"></div></section>'}
+    <section data-k="result"></section>
+    ${solo ? '' : '<section><h2>偽物のテスト</h2><p>偽の4人が「加勢の1場面」を歩くのを、ひとりで見る。このスマホだけの部屋で動くので、みんなの試合には触れない。</p><a class="ht-link" href="/shisaku?s=hata-hitori">偽物のテストを開く<i aria-hidden="true">→</i></a></section>'}
+  `;
+  lobby.innerHTML = solo
+    ? `<div class="ht-tab" data-tab="game"><div class="ht-page" data-page="hata">${hataPage}</div></div><nav class="ht-tabs" data-k="tabs"></nav>`
+    : `
     <div class="ht-tab" data-tab="game">
-      <header>
-        <h1>${solo ? '旗をひとりで見る' : '旗'}</h1>
-        <p>${
-          solo
-            ? '偽の4人が「加勢の1場面」を歩く。自分は立っているだけ。このスマホだけの部屋で動くので、みんなの試合には触れない。'
-            : '最小版の試作。ここでの試合は、本番の部屋とは別で、本番の名簿にも記録にも入らない。'
-        }</p>
-        <p data-k="link"></p>
-      </header>
-      <section><h2>色</h2><div class="ht-sides" data-k="sides"></div></section>
-      ${solo ? '' : '<section><h2>位置</h2><div data-k="geo"></div></section>'}
-      <section class="ht-go" data-k="go"></section>
-      <section data-k="result"></section>
+      <div class="ht-page" data-page="">
+        <header><h1>ゲーム本編設定</h1></header>
+        <div class="ht-games">
+          <button type="button" data-page-go="shippo"><b>しっぽとり</b><span>まだ中身は無い</span><i aria-hidden="true">→</i></button>
+          <button type="button" data-page-go="dorokei"><b>ドロケイ</b><span>設定は本部の画面。試しの部屋へ入れる</span><i aria-hidden="true">→</i></button>
+          <button type="button" data-page-go="hata"><b>旗ゲーム</b><span data-k="hata-sum"></span><i aria-hidden="true">→</i></button>
+        </div>
+      </div>
+      <div class="ht-page" data-page="shippo">${back}<header><h1>しっぽとり</h1><p>まだ中身は無い。</p></header></div>
+      <div class="ht-page" data-page="dorokei">${back}<header><h1>ドロケイ</h1></header></div>
+      <div class="ht-page" data-page="hata">${back}${hataPage}</div>
+    </div>
+    <div class="ht-tab" data-tab="common">
+      <header><h1>共通設定</h1><p>このスマホだけに効く。ほかの人の画面は変わらない。</p></header>
+      <section><h2>位置</h2><div data-k="geo"></div></section>
+      <section class="ht-me"><h2>自分の名前<small>プレイヤー一覧に出るだけ。ゲームには使わない</small></h2><input data-k="name" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="名前"></section>
     </div>
     <div class="ht-tab" data-tab="players">
-      <header><h1>プレイヤー</h1><p data-k="link2"></p></header>
+      <header><h1>プレイヤー一覧</h1><p data-k="who-room"></p></header>
       <div class="ht-tally" data-k="tally"></div>
       <div class="ht-roster" data-k="roster"></div>
-      <section class="ht-me"><h3>自分の名前（この一覧に出るだけ。ゲームには使わない）</h3><input data-k="name" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="名前"></section>
     </div>
-    <div class="ht-tab" data-tab="rules">
-      <header><h1>ルール設定</h1><p>部屋の全員に効く。値はどれも仮。</p><p data-k="lock"></p></header>
-      <div data-k="knobs"></div>
-    </div>
-    <div class="ht-tab" data-tab="tools"></div>
     <nav class="ht-tabs" data-k="tabs"></nav>
   `;
-  if (opts.tools) lobby.querySelector('[data-tab="tools"]')!.append(opts.tools);
+  if (opts.dev && !solo) {
+    lobby.querySelector('[data-tab="common"] header')!.after(opts.dev.commonTop);
+    lobby.querySelector('[data-tab="common"]')!.append(opts.dev.commonBottom);
+    lobby.querySelector('[data-page="dorokei"]')!.append(opts.dev.dorokei);
+  }
   const canvas = document.createElement('canvas');
   canvas.className = 'ht-flag';
   const num = document.createElement('div');
@@ -215,8 +246,9 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
   bar.innerHTML = `<button type="button" data-a="num">数字を出す</button><button type="button" data-a="stop">やめる（全員）</button><button type="button" data-a="close">閉じる</button>`;
   root.replaceChildren(lobby, canvas, num, bar);
 
-  const part = (k: string): HTMLElement => lobby.querySelector<HTMLElement>(`[data-k="${k}"]`)!;
-  const nameInput = part('name') as HTMLInputElement;
+  /** 画面の部品。偽物のテストの画面には無い部品もあるので、無ければ捨てる用の入れ物を返す */
+  const part = (k: string): HTMLElement => lobby.querySelector<HTMLElement>(`[data-k="${k}"]`) ?? document.createElement('div');
+  const nameInput = part('name') as HTMLElement as HTMLInputElement;
   nameInput.value = name;
 
   // ---------- つなぐ ----------
@@ -317,9 +349,10 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
             ? `<p>届いている。${esc(acc)}${lastFix && lastFix.acc > 50 ? '　粗すぎるので、数に入らない（50m まで）。' : ''}</p>`
             : geo === 'asking'
               ? '<p>位置を待っている…</p>'
-              : '<div class="ht-pills"><button type="button" data-a="geo">位置をつける</button></div><p class="ht-hint">旗は位置だけで動く。押すと、スマホが許可を聞く。</p>';
-    const el = lobby.querySelector<HTMLElement>('[data-k="geo"]');
-    if (el) setHTML(el, html);
+              : '<div class="ht-pills"><button type="button" data-a="geo">位置をつける</button></div><p class="ht-hint">旗ゲームは位置だけで動く。押すと、スマホが許可を聞く。</p>';
+    setHTML(part('geo'), html);
+    // 旗ゲームの設定には、位置がまだ届いていないときだけ出す（色を選ぶと、スマホが許可を聞く）
+    setHTML(part('geo2'), solo || geo === 'on' || (geo === 'off' && side === null) ? '' : html);
   }
 
   function render(): void {
@@ -337,7 +370,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
 
     const linkHTML = online ? `部屋　<b>${esc(room)}</b>` : '<span class="ht-off">つながっていない。電波のある所で待つ。</span>';
     setHTML(part('link'), solo && online ? '' : linkHTML);
-    setHTML(part('link2'), online ? '' : linkHTML);
+    setHTML(part('who-room'), online ? '旗ゲームの部屋にいる人。' : linkHTML);
     setHTML(
       part('sides'),
       ([0, 1] as const).map((c) => `<button type="button" data-side="${c}" style="--c:${SIDE_HEX[c]}" aria-pressed="${side === c}">${SIDE_NAME[c]}</button>`).join(''),
@@ -406,6 +439,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
              <button type="button" class="primary" data-a="start"${ready ? '' : ' disabled'}>始める</button>
              <p class="ht-hint">${side === null ? '先に色を選ぶ。' : '色を選んだ全員で始まる。朱と月白が出会うと、旗が出る。'}</p>`,
     );
+    setHTML(part('hata-sum'), !s ? '' : playing ? `試合中（残り ${clock(s.left ?? 0)}）` : `いま ${esc(sumText)}`);
 
     const r = s?.result;
     setHTML(
@@ -415,16 +449,14 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
         : '',
     );
 
-    // ---------- タブ ----------
+    // ---------- タブと、ゲーム本編設定の中のページ ----------
     for (const el of lobby.querySelectorAll<HTMLElement>('.ht-tab')) el.hidden = el.dataset.tab !== tab;
-    const tabName: Record<Tab, string> = { game: '試合', players: 'プレイヤー', rules: 'ルール設定', tools: '道具' };
+    for (const el of lobby.querySelectorAll<HTMLElement>('.ht-page')) el.hidden = el.dataset.page !== page;
     setHTML(
       part('tabs'),
-      tabs.length > 1
-        ? tabs
-            .map((t) => `<button type="button" data-tab-go="${t}" aria-pressed="${tab === t}"><b>${tabName[t]}</b>${t === 'players' && s ? `<small>${members.length}</small>` : ''}</button>`)
-            .join('')
-        : '',
+      solo
+        ? ''
+        : TABS.map((t) => `<button type="button" data-tab-go="${t}" aria-pressed="${tab === t}"><b>${TAB_NAME[t]}</b>${t === 'players' && s ? `<small>${members.length}</small>` : ''}</button>`).join(''),
     );
   }
 
@@ -439,9 +471,12 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
     const btn = (e.target as HTMLElement).closest('button');
     if (!btn || btn.disabled) return;
     const d = btn.dataset;
-    if (d.tabGo) {
-      tab = d.tabGo as Tab;
+    if (d.tabGo !== undefined || d.pageGo !== undefined) {
+      // 下のタブ「ゲーム本編設定」をもう一度押すと、ゲームの一覧へ戻る
+      if (d.pageGo !== undefined || (d.tabGo === 'game' && tab === 'game')) page = (d.pageGo ?? '') as Page;
+      if (d.tabGo) tab = d.tabGo as Tab;
       store.session(TAB_KEY, tab);
+      store.session(PAGE_KEY, page);
       render();
       window.scrollTo(0, 0);
       return;
@@ -450,6 +485,8 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
       side = Number(d.side) as Side;
       store.set('urafess:hata-side', String(side));
       sendMe();
+      // 色を選んだ手で、位置も聞く（押した中でなら、許可の画面が出せる）。参加者の作業は、色を選ぶ・位置を許可する、だけ
+      if (geo === 'off' && !solo) startGeo();
     } else if (d.rule) {
       const raw = d.v ?? '';
       const v = d.rule === 'exit' ? raw : d.rule === 'slow' ? raw === 'true' : Number(raw);
