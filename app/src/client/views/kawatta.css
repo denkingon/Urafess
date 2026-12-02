@@ -1,0 +1,33 @@
+/* 変わったこと（views/kawatta.ts）。作る側の画面なので色は使わない：白・黒・灰だけ */
+.kw-open, .kw-open body { overflow: hidden; }
+.kw-sheet { position: fixed; inset: 0; z-index: 1000; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }
+.kw-in { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 430px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+.kw-top h2 { margin: 0; font-size: 30px; font-weight: 900; display: flex; flex-direction: column; gap: 6px; }
+.kw-top h2 small { font-size: 15px; font-weight: 500; color: var(--quiet); }
+.kw-entry { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--field); }
+.kw-entry .kw-h { margin: 0; padding: 0; border: 0; flex-direction: row; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; color: var(--quiet); }
+.kw-entry time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.kw-entry h3 { margin: 0; font-size: 19px; font-weight: 900; line-height: 1.4; }
+.kw-entry ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.kw-item { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.kw-item:first-child { border-top: 0; padding-top: 4px; }
+.kw-entry .kw-what { color: var(--ink); margin: 0; font-size: 15px; line-height: 1.6; }
+.kw-where { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kw-path { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line-strong); font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+.kw-path i { font-style: normal; color: var(--faint); }
+.kw-go, .shisaku .kw-go { flex: 0 0 auto; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 900; text-decoration: none; }
+.kw-go i { font-style: normal; }
+.kw-img { display: block; width: 100%; max-height: 200px; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--line); }
+.kw-rest, .kw-note { margin: 0; font-size: 14px; line-height: 1.6; color: var(--quiet); }
+.kw-foot { flex: 0 0 auto; width: 100%; max-width: 430px; margin: 0 auto; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-strong); }
+.kw-foot button { width: 100%; min-height: 56px; border: 0; border-radius: 14px; background: var(--ink); color: var(--bg); font: inherit; font-size: 18px; font-weight: 900; }
+
+/* 共通設定の「このバージョン」の下：これまでの変更 */
+.kw-history { display: flex; flex-direction: column; gap: 12px; }
+.kw-history .kw-entry { padding: 14px; }
+.kw-history .kw-entry h3 { font-size: 17px; }
+
+/* 変わった所の「新」の印（押すか7日たつと消える） */
+[data-kw] { position: relative; }
+[data-kw]::before, .kw-dot-sample { content: '新'; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 900; line-height: 1; box-shadow: 0 0 0 2px var(--bg); }
+[data-kw]::before { position: absolute; top: -6px; right: -4px; z-index: 2; pointer-events: none; }

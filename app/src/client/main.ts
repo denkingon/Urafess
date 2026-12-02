@@ -94,6 +94,13 @@ if (adoptTryParam(params)) history.replaceState(null, '', `${location.pathname}$
 if (isShisaku) {
   // DEV の画面（/shisaku。名前の欄に UraDev）：ゲーム本編設定・共通設定・プレイヤー一覧と、単体で開く試作（?s=名前）。押したときにだけ読み込む
   const screen = params.get('s');
+  // 変わったこと：UraDev を開いたスマホは作る側。新しいバージョンで変わったことを場所つきで出す
+  try {
+    storage.set('urafess:dev-device', '1');
+  } catch {
+    // 保存できない端末では、変わったことは UraDev でだけ出る
+  }
+  void import('./views/kawatta').then((m) => m.startKawatta(undefined, true));
   void import('./views/shisaku').then((m) => (screen ? m.startTrialScreen(root, screen, devHostSettings) : m.startDev(root, undefined, devHostSettings)));
 } else if (isHata) {
   // 旗ゲームの参加者の入口（/hata）。DEV の画面（ルール設定・始める）は通らない。LINE の中で開いたら、外のブラウザへ開き直す
@@ -281,6 +288,8 @@ function startPlayer(): void {
   // 救護の呼び出し中は、新しい版への読み込み直しもしない
   let sos: SosScreen | null = null;
   startUpdateChecks(() => !(client.state.phase === 'ready' && inMatch(client.state.game?.stage)) && !sos?.active());
+  // 変わったこと：作る側のスマホ（UraDev・本部に入ったことがある）だけ。試合中・救護の呼び出し中は出さない
+  void import('./views/kawatta').then((m) => m.startKawatta(() => !(client.state.phase === 'ready' && inMatch(client.state.game?.stage)) && !sos?.active()));
   // 自分のページ（ステータスと設定）。開いている間は、試合が始まるまでこちらを出す
   let accountOpen = false;
   const hostHref = `/host${gameId === 'main' ? '' : `?g=${gameId}`}`;
@@ -612,6 +621,8 @@ function startHost(token: string): void {
   // 合言葉に日本語が入っていると、そのままではヘッダーに載せられない（記録の保存と写真が送る前に失敗する）
   const hostHeaders = { 'x-host-token': encodeHostKey(token) };
   startUpdateChecks(() => !inMatch(client.state.game?.stage));
+  // 変わったこと：試合中は出さない
+  void import('./views/kawatta').then((m) => m.startKawatta(() => !inMatch(client.state.game?.stage)));
   const photos = createPhotoLoader(gameId, () => hostHeaders);
   // 走ると光る：主催者の画面の地図の真ん中（位置）と向き。主催者は光らない
   const sensors = new Sensors();
