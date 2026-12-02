@@ -38,7 +38,13 @@ function aidSVG(): string {
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="currentColor"/></svg>';
 }
 
-export function createSos(deps: { client: GameClient; sensors: Sensors; gameId: string }): SosScreen {
+/**
+ * 救護ボタンを参加者の画面に出すか（2026-12-03 本人「全てから消していい。一旦見えなくするだけでいいけど」）。
+ * false の間はボタンが出ないだけで、中身（呼び出し・本部の板・サーバー）はそのまま。true に戻せば元どおり
+ */
+export const SOS_SHOWN = false;
+
+export function createSos(deps: { client: GameClient; /** いま分かっている位置（旗ゲームの画面は、自分の位置の出どころを渡す） */ sensors: Pick<Sensors, 'position'>; gameId: string }): SosScreen {
   const key = `urafess:sos:${deps.gameId}`;
   const load = (): Local | null => {
     try {
@@ -255,7 +261,7 @@ export function createSos(deps: { client: GameClient; sensors: Sensors; gameId: 
     active: live,
     update(me, ready, online) {
       server = me ?? null;
-      btn.hidden = !ready;
+      btn.hidden = !ready || !SOS_SHOWN;
       if (local && server?.cid === local.cid && (server.status === 'done' || server.status === 'cancel')) {
         // 本部が終わりにした：覚えておくのをやめる（板は開いていれば、そのまま「終わった」を見せる）
         local = null;

@@ -19,6 +19,7 @@ import {
   type Side,
 } from '../shared/hata';
 import { SCRIPT_BOTS, scriptPositions, type ScriptMemo } from '../shared/hata-script';
+import { isHQName } from '../shared/hostkey';
 import type { Env } from './room';
 
 /**
@@ -69,6 +70,10 @@ interface Member {
   acc: number | null;
   /** 最後につながっていた時刻 */
   seen: number;
+  /** 参加者の入口（/hata）から来た人：始める・やめる・ルール設定は受けない */
+  guest?: boolean;
+  /** 本部に入ったことのあるスマホ（本部の名前を持っている）：誰が始めた試合でも止められる */
+  hq?: boolean;
 }
 
 interface Script {
@@ -90,9 +95,11 @@ interface Saved {
   run: number;
   lastTick: number;
   result: HataResult | null;
+  /** いまの試合を始めた人（やめられるのは、この人と本部のスマホだけ） */
+  by: string | null;
 }
 
-const fresh = (): Saved => ({ phase: 'lobby', rules: { ...HATA_DEFAULT }, members: {}, game: null, origin: null, script: null, run: 0, lastTick: 0, result: null });
+const fresh = (): Saved => ({ phase: 'lobby', rules: { ...HATA_DEFAULT }, members: {}, game: null, origin: null, script: null, run: 0, lastTick: 0, result: null, by: null });
 
 export class HataRoom extends DurableObject<Env> {
   private readonly sql: SqlStorage;
@@ -254,22 +261,25 @@ export class HataRoom extends DurableObject<Env> {
       }
       case 'me': {
         if (typeof msg.name === 'string') m.name = msg.name.normalize('NFKC').trim().slice(0, 12);
+        m.guest = msg.guest === true;
+        m.hq = !m.guest && isHQName(msg.key);
         // 色は試合の外でだけ選べる（試合の中の色は、ルールが決める）。試合の途中で来た人は、色を選んだ時に入る
         const playing = this.s.game?.players.some((p) => p.id === id) ?? false;
         if (!playing && (msg.side === 0 || msg.side === 1 || msg.side === null)) m.side = msg.side;
         break;
       }
       case 'rules':
-        if (this.s.phase !== 'lobby') return;
+        if (this.s.phase !== 'lobby' || m.guest) return;
         this.s.rules = mergeRules(this.s.rules, msg.rules);
         break;
       case 'start':
-        if (this.s.phase !== 'lobby' || m.side === null) return;
+        if (this.s.phase !== 'lobby' || m.side === null || m.guest) return;
         this.start(id, now, msg.script === true, msg.fast);
         await this.ctx.storage.setAlarm(now + TICK_MS);
         break;
       case 'stop':
-        if (this.s.phase !== 'play') return;
+        // 30人の誰かが触れて全員の試合が止まらないように：止められるのは、始めた人と本部のスマホだけ
+        if (this.s.phase !== 'play' || !this.canStop(id)) return;
         this.finish(now, 'stopped');
         break;
       default:
@@ -295,6 +305,7 @@ export class HataRoom extends DurableObject<Env> {
       for (const b of SCRIPT_BOTS) players.push(newPlayer(b.id, b.foe ? other(side) : side));
     }
     this.s.game = newState(players);
+    this.s.by = by;
     this.s.phase = 'play';
     this.s.run += 1;
     this.s.lastTick = now;
@@ -321,6 +332,11 @@ export class HataRoom extends DurableObject<Env> {
     this.write(now, 'end', this.s.result);
     this.s.game = null;
     this.s.script = null;
+    this.s.by = null;
+  }
+
+  private canStop(id: string): boolean {
+    return this.s.phase === 'play' && (this.s.by === id || this.s.members[id]?.hq === true);
   }
 
   private nameOf(id: string): string {
@@ -427,7 +443,7 @@ export class HataRoom extends DurableObject<Env> {
       phase,
       rules,
       left: game ? Math.max(0, Math.round(rules.matchSec - game.t)) : null,
-      you: { name: me?.name ?? '', side: game?.players.find((p) => p.id === id)?.side ?? me?.side ?? null, view: game ? viewOf(game, id) : null },
+      you: { name: me?.name ?? '', side: game?.players.find((p) => p.id === id)?.side ?? me?.side ?? null, view: game ? viewOf(game, id) : null, boss: this.canStop(id) },
       members,
       flags: game ? game.flags.map((f) => ({ id: f.id, q: f.q, n: f.n, out: f.out, live: f.live })) : [],
       counts,

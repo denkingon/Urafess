@@ -14,7 +14,9 @@ import './trial-hata.css';
  * - 旗の画面：色だけ。一色＝円の外／縁に細い線＝円が近い／二色＝円の中（相手の色が上から曲線の境目で降りてくる）／
  *   二色のまま自分の色が暗い＝円から出たが旗に属したまま／色が抜ける＝敗れた／脈打つ＝残り2分
  * - 試合は旗の部屋（/api/hata/<部屋>）で進む。本番のゲームの部屋とは別で、本番の名簿にも記録にも入らない
- * - 旗の画面を3回たたくと、道具（数字を出す・やめる）が出る。試作のあいだだけの物
+ * - 旗の画面を3回たたくと、道具（数字を出す・やめる）が出る。試作のあいだだけの物。「やめる」が出るのは、始めた人と本部のスマホだけ
+ * - 参加者の入口（/hata、mount の player）：色を選ぶ・位置を許可する・待つ、だけの画面。始める・ルール設定・やめる・道具は出ない。
+ *   終わったあとは、この画面に戻って結果（朱◯・月白◯）が出る（2026-12-03。30人で開くための穴埋め）
  *
  * 曲線・色・震え方・細い線の太さは Claude の仮（11/29 の会話の模型は残っていないので、書き残した言葉から描き直した）
  */
@@ -158,6 +160,10 @@ export interface MountOpts {
   page?: string;
   /** 偽物のテスト：偽の4人と、自分だけの部屋で。タブは出さない */
   solo?: boolean;
+  /** 参加者の入口（/hata）：色を選ぶ・位置を許可する・待つ、だけ。始める・ルール設定・やめるは出さない */
+  player?: boolean;
+  /** 位置が届くたびに呼ぶ（緊急ボタンが、呼び出しに位置を添えるため） */
+  onFix?: (fix: { lat: number; lon: number; acc: number }) => void;
 }
 
 export function mount(root: HTMLElement, opts: MountOpts = {}): void {
@@ -165,6 +171,9 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
   const asked = params.get('r') ?? '';
   const device = deviceId();
   const solo = opts.solo === true;
+  const player = opts.player === true && !solo;
+  /** タブも、ゲーム本編設定の一覧も無い画面（偽物のテスト・参加者の入口） */
+  const single = solo || player;
   // ひとりで見るときは、そのスマホだけの部屋（みんなの部屋の試合には触れない）
   const room = solo ? `solo-${device}`.slice(0, 40) : /^[A-Za-z0-9_-]{1,40}$/.test(asked) ? asked : 'hata';
   const keeper = createScreenKeeper();
@@ -172,9 +181,9 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
   // 名前：自分で変えたもの → アプリに入れてある名前 → 仮の名前
   let name = ((store.get('urafess:hata-name') ?? '').trim() || appName() || kariName(device)).slice(0, 12);
   const pageAsked = (opts.page ?? params.get('k') ?? (params.has('t') ? '' : store.session(PAGE_KEY)) ?? '') as Page;
-  let page: Page = solo ? 'hata' : PAGES.includes(pageAsked) ? pageAsked : '';
+  let page: Page = single ? 'hata' : PAGES.includes(pageAsked) ? pageAsked : '';
   const tabAsked = (opts.page ? 'game' : (params.get('t') ?? store.session(TAB_KEY) ?? '')) as Tab;
-  let tab: Tab = !solo && TABS.includes(tabAsked) ? tabAsked : 'game';
+  let tab: Tab = !single && TABS.includes(tabAsked) ? tabAsked : 'game';
   const sideHad = store.get('urafess:hata-side');
   let side: Side | null = sideHad === '0' ? 0 : sideHad === '1' ? 1 : null;
   let fast = 1;
@@ -187,6 +196,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
   const lobby = document.createElement('main');
   lobby.className = 'phone hata-lobby';
   lobby.classList.toggle('is-solo', solo);
+  lobby.classList.toggle('is-player', player);
   const back = '<button type="button" class="ht-back" data-page-go="">← ゲーム本編設定</button>';
   const hataPage = `
     <header>
@@ -202,10 +212,18 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
     <section class="ht-go" data-k="go"></section>
     ${solo ? '' : '<section><h2>ルール設定<small>部屋の全員に効く。値はどれも仮</small></h2><p data-k="lock"></p><div data-k="knobs"></div></section>'}
     <section data-k="result"></section>
+    ${solo ? '' : `<section><h2>参加者の入口</h2><p>参加者に配るリンク。色を選ぶ・位置を許可する・待つ、だけの画面で、「始める」もルール設定も出ない。始めるのは、この画面から。</p><a class="ht-link" href="/hata${room === 'hata' ? '' : `?r=${room}`}">参加者の画面を開く（/hata）<i aria-hidden="true">→</i></a></section>`}
     ${solo ? '' : '<section><h2>偽物のテスト</h2><p>偽の4人が「加勢の1場面」を歩くのを、ひとりで見る。このスマホだけの部屋で動くので、みんなの試合には触れない。</p><a class="ht-link" href="/shisaku?s=hata-hitori">偽物のテストを開く<i aria-hidden="true">→</i></a></section>'}
   `;
-  lobby.innerHTML = solo
-    ? `<div class="ht-tab" data-tab="game"><div class="ht-page" data-page="hata">${hataPage}</div></div><nav class="ht-tabs" data-k="tabs"></nav>`
+  // 参加者の入口：結果（終わったあと）・自分の色・待つ、だけ
+  const playerPage = `
+    <header><h1>旗ゲーム</h1><p data-k="link"></p></header>
+    <section data-k="result"></section>
+    <section><h2>自分の色</h2><div class="ht-sides" data-k="sides"></div><div data-k="geo2"></div></section>
+    <section class="ht-go" data-k="go"></section>
+  `;
+  lobby.innerHTML = single
+    ? `<div class="ht-tab" data-tab="game"><div class="ht-page" data-page="hata">${player ? playerPage : hataPage}</div></div><nav class="ht-tabs" data-k="tabs"></nav>`
     : `
     <div class="ht-tab" data-tab="game">
       <div class="ht-page" data-page="">
@@ -232,7 +250,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
     </div>
     <nav class="ht-tabs" data-k="tabs"></nav>
   `;
-  if (opts.dev && !solo) {
+  if (opts.dev && !single) {
     lobby.querySelector('[data-tab="common"] header')!.after(opts.dev.commonTop);
     lobby.querySelector('[data-tab="common"]')!.append(opts.dev.commonBottom);
     lobby.querySelector('[data-page="dorokei"]')!.append(opts.dev.dorokei);
@@ -258,7 +276,8 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
   const send = (m: HataUp): void => {
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
   };
-  const sendMe = (): void => send({ t: 'me', name, side });
+  // 参加者の入口から来た人は guest。DEV の画面からは、本部の名前（本部に入ったことのあるスマホだけが持っている）を添える
+  const sendMe = (): void => send(player ? { t: 'me', name, side, guest: true } : { t: 'me', name, side, key: store.get('urafess:host-token') ?? undefined });
   const connect = (): void => {
     const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/hata/${room}/ws?d=${device}`);
     ws = sock;
@@ -320,6 +339,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
       (p) => {
         geo = 'on';
         lastFix = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+        opts.onFix?.(lastFix);
         // スマホが位置を出すのは約1秒ごと。少し手前で切って、3回目・10回目を逃さない
         // 誤差がぐっと良くなったとき（つけた直後の粗い位置のあと）は、間隔を待たずに送る
         const since = Date.now() - lastSent;
@@ -368,8 +388,9 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
               ? '<p>位置を待っている…</p>'
               : '<div class="ht-pills"><button type="button" data-a="geo">位置をつける</button></div><p class="ht-hint">旗ゲームは位置だけで動く。押すと、スマホが許可を聞く。</p>';
     setHTML(part('geo'), html);
-    // 旗ゲームの設定には、位置がまだ届いていないときだけ出す（色を選ぶと、スマホが許可を聞く）
-    setHTML(part('geo2'), solo || geo === 'on' || (geo === 'off' && side === null) ? '' : html);
+    // 旗ゲームの設定には、位置がまだ届いていないときだけ出す（色を選ぶと、スマホが許可を聞く）。参加者の画面には、届いたあとも出す（何が届いているのか分かるように「位置は」を付ける）
+    const playerHTML = geo === 'on' ? html.replace('<p>届いている。', '<p>位置は届いている。') : html;
+    setHTML(part('geo2'), solo || (geo === 'on' && !player) || (geo === 'off' && side === null) ? '' : player ? playerHTML : html);
   }
 
   function render(): void {
@@ -386,7 +407,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
     bar.classList.remove('is-open');
 
     const linkHTML = online ? `部屋　<b>${esc(room)}</b>` : '<span class="ht-off">つながっていない。電波のある所で待つ。</span>';
-    setHTML(part('link'), solo && online ? '' : linkHTML);
+    setHTML(part('link'), single && online ? '' : linkHTML);
     setHTML(part('who-room'), online ? '旗ゲームの部屋にいる人。' : linkHTML);
     setHTML(
       part('sides'),
@@ -443,10 +464,20 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
 
     // ---------- 試合 ----------
     const ready = online && side !== null;
+    const boss = s?.you.boss === true;
     setHTML(
       part('go'),
       playing
-        ? `<p class="ht-note">いま試合中（残り ${clock(s.left ?? 0)}）。${solo ? '' : '色を選ぶと、途中から入る。'}</p><button type="button" class="ht-solo" data-a="stop">やめる${solo ? '' : '（全員を入口へ戻す）'}</button>`
+        ? `<p class="ht-note">いま試合中（残り ${clock(s.left ?? 0)}）。${solo ? '' : '色を選ぶと、途中から入る。'}</p>${
+            boss
+              ? `<button type="button" class="ht-solo" data-a="stop">やめる${solo ? '' : '（全員を入口へ戻す）'}</button>`
+              : player
+                ? ''
+                : '<p class="ht-hint">やめられるのは、始めた人と、本部に入ったことのあるスマホだけ。</p>'
+          }`
+        : player
+          ? `<div class="ht-sum"><span>いま</span><b>${esc(sumText || '…')}</b></div>
+             <p class="ht-wait">${side === null ? '色を選ぶ。' : geo !== 'on' ? '位置を許可する。' : '始まるまで、このまま待つ。始まると、画面は色だけになる。'}</p>`
         : solo
           ? `<h3>速さ</h3>
              <div class="ht-pills">${[1, 4].map((k) => `<button type="button" data-fast="${k}" aria-pressed="${fast === k}">${k === 1 ? '本当の速さ' : '4倍速'}</button>`).join('')}</div>
@@ -461,7 +492,9 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
     const r = s?.result;
     setHTML(
       part('result'),
-      r
+      r && player
+        ? `<h2>前の回の結果</h2><div class="ht-tally is-two">${([0, 1] as const).map((c) => `<div style="--c:${SIDE_HEX[c]}"><span>${SIDE_NAME[c]}</span><b>${r.counts[c]}</b></div>`).join('')}</div><p>${esc(WHY[r.why])}（${clock(r.sec)}）。</p>`
+        : r
         ? `<h2>前の回</h2><p>${esc(WHY[r.why])}（${clock(r.sec)}）。終わったとき　朱 ${r.counts[0]}・月白 ${r.counts[1]}</p><p><a href="/api/hata/${esc(room)}/log?d=${esc(device)}" target="_blank" rel="noopener">記録を見る（JSON。位置が入っている。この部屋に入ったスマホだけが開ける）</a></p>`
         : '',
     );
@@ -472,7 +505,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
     for (const el of lobby.querySelectorAll<HTMLElement>('.ht-page')) el.hidden = el.dataset.page !== page;
     setHTML(
       part('tabs'),
-      solo
+      single
         ? ''
         : TABS.map((t) => `<button type="button" data-tab-go="${t}" aria-pressed="${tab === t}"><b>${TAB_NAME[t]}</b>${t === 'players' && s ? `<small>${members.length}</small>` : ''}</button>`).join(''),
     );
@@ -617,12 +650,16 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
   let taps: number[] = [];
   let barTimer = 0;
   canvas.addEventListener('pointerdown', () => {
+    // 参加者の画面には道具を出さない（色だけ）
+    if (player) return;
     const now = performance.now();
     taps = [...taps.filter((x) => now - x < 900), now];
     if (taps.length < 3) return;
     taps = [];
     bar.classList.add('is-open');
     bar.querySelector<HTMLElement>('[data-a="num"]')!.textContent = showNum ? '数字を消す' : '数字を出す';
+    // 「やめる」は、始めた人と本部のスマホにだけ出す
+    bar.querySelector<HTMLElement>('[data-a="stop"]')!.hidden = snap?.you.boss !== true;
     clearTimeout(barTimer);
     barTimer = window.setTimeout(() => bar.classList.remove('is-open'), 6_000);
   });
