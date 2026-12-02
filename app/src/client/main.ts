@@ -47,6 +47,8 @@ const isHost = route === '/host';
 const isLab = route === '/lab';
 const isDebug = route === '/debug';
 const isShisaku = route === '/shisaku';
+/** 旗ゲームの参加者の入口（色を選ぶ・位置を許可する・待つ、だけ） */
+const isHata = route === '/hata';
 const isLink = route === '/link' || route === '/uralink';
 const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/game/${gameId}/ws`;
 
@@ -90,6 +92,9 @@ if (isShisaku) {
   // DEV の画面（/shisaku。名前の欄に UraDev）：ゲーム本編設定・共通設定・プレイヤー一覧と、単体で開く試作（?s=名前）。押したときにだけ読み込む
   const screen = params.get('s');
   void import('./views/shisaku').then((m) => (screen ? m.startTrialScreen(root, screen, devHostSettings) : m.startDev(root, undefined, devHostSettings)));
+} else if (isHata) {
+  // 旗ゲームの参加者の入口（/hata）。DEV の画面（ルール設定・始める）は通らない
+  void import('./views/trial-hata').then((m) => m.mount(root, { player: true }));
 } else if (isLink) {
   // りんく（/link）・うらりんく（/uralink）：QR とリンクをまとめたページ。開いたときにだけ読み込む
   void import('./views/link').then((m) => m.startLinks(root, route === '/uralink'));

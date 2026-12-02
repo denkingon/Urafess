@@ -469,7 +469,8 @@ export interface HataSnap {
   rules: HataRules;
   /** 残り（秒）。試合の外は null */
   left: number | null;
-  you: { name: string; side: Side | null; view: HataView | null };
+  /** boss＝この試合を「やめる」で止められる（始めた人と、本部に入ったことのあるスマホだけ）。古いサーバーからは来ない */
+  you: { name: string; side: Side | null; view: HataView | null; boss?: boolean };
   members: HataMember[];
   flags: { id: number; q: number; n: [number, number]; out: [number, number]; live: boolean }[];
   counts: [number, number];
@@ -482,7 +483,8 @@ export interface HataSnap {
 
 /** スマホ → 部屋 */
 export type HataUp =
-  | { t: 'me'; name: string; side: Side | null }
+  /** guest＝参加者の入口（/hata）から来た人。始める・やめる・ルール設定は受けない。key＝本部の名前（入ったことのあるスマホだけが持っている） */
+  | { t: 'me'; name: string; side: Side | null; guest?: boolean; key?: string }
   | { t: 'pos'; lat: number; lon: number; acc: number }
   | { t: 'rules'; rules: Partial<HataRules> }
   | { t: 'start'; script?: boolean; fast?: number }

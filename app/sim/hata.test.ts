@@ -6,6 +6,7 @@
  * - 位置が粗すぎる人（誤差 50m 超）は数に入らない
  * - 開き直した人（同じ端末の印）は、同じ人として戻る
  * - 記録は、その部屋に入った端末だけが読める（部屋の名前だけでは読めない）
+ * - 参加者の入口から来た人（guest）は、始める・やめる・つまみを変える、ができない。やめられるのは、始めた人と本部のスマホだけ
  * - 試合の外では、1秒ごとには配らない（無料枠のため）。入る・出る・位置の誤差は、変わったときに届く
  *
  * 実行：npx vitest run --config vitest.sim.config.ts sim/hata.test.ts
@@ -67,12 +68,14 @@ class Phone {
     readonly device: string,
     readonly name: string,
     readonly side: Side | null,
+    /** guest＝参加者の入口から／key＝本部の名前 */
+    readonly extra: { guest?: boolean; key?: string } = {},
   ) {
     this.ws = this.open();
   }
   private open(): WebSocket {
     const ws = new WebSocket(`ws://127.0.0.1:${PORT}/api/hata/${ROOM}/ws?d=${this.device}`);
-    ws.addEventListener('open', () => this.send({ t: 'me', name: this.name, side: this.side }));
+    ws.addEventListener('open', () => this.send({ t: 'me', name: this.name, side: this.side, ...this.extra }));
     ws.addEventListener('message', (e) => {
       this.snap = JSON.parse(String(e.data)) as HataSnap;
       this.got += 1;
@@ -135,6 +138,16 @@ describe('旗（最小版）の部屋', () => {
     const miru = new Phone('dev-miru-001', 'みる', null);
     phones.push(miru);
     await waitFor('4人目が見える', () => shu1.snap?.members.length === 4);
+    // 参加者の入口から来た人（guest）：色を選んでいても、つまみも「始める」も受けない
+    const kyaku = new Phone('dev-kyaku-01', 'きゃく', 1, { guest: true });
+    phones.push(kyaku);
+    await waitFor('客が見える', () => shu1.snap?.members.length === 5 && kyaku.snap !== null);
+    kyaku.send({ t: 'rules', rules: { flagSec: 180 } });
+    kyaku.send({ t: 'start' });
+    await sleep(500);
+    expect(shu1.snap).toMatchObject({ phase: 'lobby', rules: { flagSec: 60 } });
+    kyaku.close();
+    await waitFor('客が出た', () => shu1.snap?.members.length === 4);
     miru.close();
     await waitFor('出たのが見える', () => shu1.snap?.members.length === 3);
 
@@ -183,7 +196,15 @@ describe('旗（最小版）の部屋', () => {
     expect(log.rows.some((r) => r.k === 'fix' && r.v.id === 'dev-shu-002' && r.v.used === true)).toBe(true);
     expect(log.rows.filter((r) => r.k === 'tick').length).toBeGreaterThan(2);
 
-    // やめる：全員が入口へ戻り、終わったときの人数が出る
+    // やめる：押せるのは、始めた人（しゅ1）と本部のスマホだけ。ほかの人が送っても止まらない
+    expect(shu1.snap!.you.boss).toBe(true);
+    expect(shu2.snap!.you.boss).toBe(false);
+    shu2.send({ t: 'stop' });
+    await sleep(1_200);
+    expect(shu1.snap!.phase).toBe('play');
+    // 本部に入ったことのあるスマホ（本部の名前を持っている）は、誰が始めた試合でも止められる
+    shu2.send({ t: 'me', name: 'しゅ2', side: 0, key: 'ＨＱ ' });
+    await waitFor('本部のスマホと分かる', () => shu2.snap?.you.boss === true);
     shu2.send({ t: 'stop' });
     await waitFor('入口へ戻る', () => [shu1, shu2, tsuki].every((p) => p.snap?.phase === 'lobby'));
     expect(tsuki.snap!.result).toMatchObject({ counts: [2, 1], why: 'stopped' });

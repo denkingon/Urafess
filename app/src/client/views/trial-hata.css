@@ -27,6 +27,12 @@
 .hata-lobby button { width: auto; -webkit-tap-highlight-color: transparent; }
 .hata-lobby .ht-note { padding: 12px 14px; border: 1px solid var(--ink); border-radius: 12px; color: var(--ink); font-weight: 700; }
 .hata-lobby .ht-off { color: var(--ink); font-weight: 700; }
+.hata-lobby section:empty { display: none; }
+/* 参加者の入口（/hata）：タブが無いので下の余白は小さく。待つ間の一言は大きく */
+.hata-lobby.is-player { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+.hata-lobby .ht-wait { font-size: 20px; font-weight: 900; line-height: 1.5; color: var(--ink); }
+.ht-tally.is-two { grid-template-columns: 1fr 1fr; }
+.ht-bar button[hidden] { display: none; }
 
 /* 下のタブ：選んだ方を白く塗る */
 .ht-tabs { position: fixed; z-index: 15; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; gap: 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line-strong); }
