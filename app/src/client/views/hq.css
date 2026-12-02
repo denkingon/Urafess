@@ -21,8 +21,16 @@
 /* 上の行 */
 .hq-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 0; }
 .hq-head h1 { display: flex; align-items: baseline; gap: 8px; font-size: 20px; line-height: 28px; font-weight: 700; }
+.hq-head h1 { flex: none; white-space: nowrap; }
 .hq-head h1 .u { font-size: 20px; line-height: 1; letter-spacing: .04em; color: var(--muted); }
+/* 本部の画面の台数。1台だけ（予備なし）は朱 */
+.hq-hqs { font-size: 16px; font-weight: 700; color: var(--muted); }
+.hq-hqs.is-one { color: var(--shu); }
 .hq-head-r { display: flex; align-items: center; gap: 14px; color: var(--muted); white-space: nowrap; }
+/* 「ラウンド」と「つながり」：入りきらないときは、ラウンドが下の段へ落ちて見えなくなる（ログのボタンを画面の外へ押し出さない） */
+.hq-head-r { min-width: 0; }
+.hq-head-r > button { flex: none; }
+.hq-head-s { display: flex; flex-wrap: wrap-reverse; align-content: flex-end; justify-content: flex-end; gap: 0 14px; min-width: 0; height: 28px; line-height: 28px; overflow: hidden; }
 .hq-conn { color: var(--tsuki); }
 .hq-conn.is-bad::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 6px; border-radius: 50%; background: var(--shu); }
 
@@ -166,6 +174,7 @@
   .hq-head { grid-area: head; padding: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
   .hq-head h1, .hq-head h1 .u { font-size: 24px; line-height: 32px; }
   .hq-head-r { flex-direction: column; align-items: flex-start; gap: 0; }
+  .hq-head-s { display: contents; }
   .hq-now { grid-area: now; margin: 0; }
   .hq-rail { grid-area: rail; margin: 0; }
   .hq-rail li:not(:first-child):not(:last-child) .lbl { font-size: 24px; }

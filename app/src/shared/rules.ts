@@ -82,6 +82,15 @@ export const HEARTBEAT_EVERY_MS = 2_000;
 /** 試合中に合図がこれだけ届かなければ、見えない切断とみなしてつなぎ直す（回線の詰まり1.5〜3秒では切らない長さ） */
 export const SILENCE_LIMIT_MS = 6_000;
 
+/**
+ * 本部（HQ）の画面から、これだけ何も届かなければ「本部の画面はつながっていない」とみなす。
+ * 本部の画面は30秒ごとに時計合わせを送るので、1回抜けても誤らない長さ。画面を消した・別のアプリに替えた本部も、送らなくなるのでここに入る
+ */
+export const HQ_QUIET_MS = 50_000;
+
+/** 本部の画面から届いた時刻を覚え直す間隔（届くたびには書かない） */
+export const HQ_SEEN_EVERY_MS = 10_000;
+
 /** 段階ごとの長さの上下限（主催者が変えるとき） */
 export const DURATION_MIN_MS = 1_000;
 export const DURATION_MAX_MS = 60 * 60_000;

@@ -1,5 +1,6 @@
 import './sos.css';
 import type { MeSos } from '../../shared/protocol';
+import { HQ_QUIET_MS } from '../../shared/rules';
 import type { GameClient } from '../core/game-client';
 import type { Sensors } from '../sense';
 
@@ -208,7 +209,10 @@ export function createSos(deps: { client: GameClient; sensors: Sensors; gameId: 
   let lastKey = '';
   const paint = (force = false) => {
     const st = local ? (server && server.cid === local.cid ? server.status : 'sending') : (server?.status ?? null);
-    const k = JSON.stringify([st, sheetOpen, confirmCancel, pos ? Math.round(pos.acc / 10) : -1, btn.hidden]);
+    // 呼び出しはサーバーに届いたが、見ている本部の画面が無い（本部のスマホが落ちた・圏外）。古いサーバー（hq が来ない）では出さない
+    const sNow = deps.client.serverNow();
+    const noHq = st === 'open' && server?.hq !== undefined && (server.hq === null || (sNow !== null && sNow - server.hq > HQ_QUIET_MS));
+    const k = JSON.stringify([st, noHq, sheetOpen, confirmCancel, pos ? Math.round(pos.acc / 10) : -1, btn.hidden]);
     if (!force && k === lastKey) return;
     lastKey = k;
     const calling = st === 'sending' || st === 'open' || st === 'ack';
@@ -216,7 +220,11 @@ export function createSos(deps: { client: GameClient; sensors: Sensors; gameId: 
     btn.querySelector('.sos-lbl')!.textContent = calling ? '呼び出し中' : '救護';
     sheet.hidden = !sheetOpen || btn.hidden;
     sheet.dataset.st = st ?? 'none';
-    if (st === 'sending') {
+    sheet.toggleAttribute('data-nohq', noHq);
+    if (noHq) {
+      title.textContent = '本部の画面がつながっていない';
+      sub.textContent = '呼び出しは残る。待たずに、近くの人を大声で呼んで';
+    } else if (st === 'sending') {
       title.textContent = '本部に送っている…';
       sub.textContent = 'つながったらすぐ届く';
     } else if (st === 'open') {

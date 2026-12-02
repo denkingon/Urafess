@@ -301,6 +301,11 @@ export interface MeSos {
   status: SosStatus;
   at: number;
   ackAt: number | null;
+  /**
+   * 本部（HQ）の画面から最後に何かが届いたサーバー時刻。null＝本部の画面が1つもつながっていない。
+   * これが HQ_QUIET_MS より古ければ、呼び出しはサーバーに残っているが、見ている本部がいない。古いサーバーからは来ない
+   */
+  hq?: number | null;
 }
 
 /** 救護：主催者に送る、まだ終わっていない呼び出し（古い順） */
@@ -322,6 +327,8 @@ export interface HostSos {
 export interface HostSummary {
   /** 救護の呼び出し（まだ終わっていないもの）。古いサーバーからは来ない */
   sos?: HostSos[];
+  /** いまつながっている本部（HQ）の画面の数（自分も入れて。静かになった画面は数えない）。古いサーバーからは来ない */
+  hqs?: number;
   /** 入室していて外されていない人 */
   total: number;
   /** 今つながっている人 */

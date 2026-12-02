@@ -90,6 +90,8 @@ import {
   DURATION_MIN_MS,
   EVIDENCE_VALID_MS,
   HEARTBEAT_EVERY_MS,
+  HQ_QUIET_MS,
+  HQ_SEEN_EVERY_MS,
   START_LEAD_MS,
   HOLD_MAX_MS,
   HEARD_SLACK_MS,
@@ -442,6 +444,8 @@ interface Attachment {
   /** 「前の◯◯に戻りたい」と主催者を待っている（rid＝頼みの印、mid＝戻りたい先） */
   reclaim?: { rid: string; mid: string; at: number };
   host?: boolean;
+  /** 本部の画面：最後に何かが届いた時刻（HQ_SEEN_EVERY_MS ごとに覚え直す） */
+  seen?: number;
   /** 本人が報告した時計の誤差（往復の半分, ms） */
   syncErr?: number;
   /** つないだ端末の User-Agent */
@@ -1264,6 +1268,7 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
     const att = (ws.deserializeAttachment() as Attachment | null) ?? {};
+    if (att.host && now - (att.seen ?? 0) >= HQ_SEEN_EVERY_MS) this.hqHeard(ws, att, now);
     // 時間が0になったのに結果がまだなら、先に決める（合図が来ない間に届いた操作でも、結果のあとの状態で受ける）
     if (msg.t !== 'ping' && msg.t !== 'sync') {
       this.missionTick(now);
@@ -1379,11 +1384,21 @@ export class GameRoom extends DurableObject<Env> {
       }
     }
     this.scheduleHostUpdate();
+    // 本部の画面が切れた：救護を呼んでいる人の画面を直す（この時点では、切れた画面がまだ一覧に残っていることがあるので、閉じたあとにも送る）
+    const wasHost = att?.host === true;
+    if (wasHost) {
+      try {
+        ws.serializeAttachment({ ...att, host: false, seen: 0 });
+      } catch {
+        // もう書けない。下で閉じれば一覧から消える
+      }
+    }
     try {
       ws.close(code, reason);
     } catch {
       // すでに閉じている
     }
+    if (wasHost) this.hqChanged();
   }
 
   async webSocketError(): Promise<void> {
@@ -3234,7 +3249,53 @@ export class GameRoom extends DurableObject<Env> {
   private meSos(pid: string, now: number): MeSos | null {
     const r = this.sosByPid.get(pid);
     if (!r || now - r.at > SOS_KEEP_MS) return null;
-    return { cid: r.cid, id: r.id, status: r.status, at: r.at, ackAt: r.ackAt };
+    return { cid: r.cid, id: r.id, status: r.status, at: r.at, ackAt: r.ackAt, hq: this.hqLastSeen() };
+  }
+
+  // ---------- 本部（HQ）の画面がつながっているか ----------
+  // 本部のスマホが落ちた・圏外になった夜に「詰んだ」ことがある（2026-12-02 本人）。試合は時計で進むので止まらないが、
+  // 救護の呼び出しは本部の画面にしか出ない。見ている本部がいないことを、呼んだ本人と、ほかの本部に知らせる
+
+  /** 本部の画面から最後に何かが届いた時刻。本部の画面が1つもつながっていなければ null */
+  private hqLastSeen(): number | null {
+    let last: number | null = null;
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment() as Attachment | null;
+      if (a?.host && (last === null || (a.seen ?? 0) > last)) last = a.seen ?? 0;
+    }
+    return last;
+  }
+
+  /** いまつながっている本部の画面の数（HQ_QUIET_MS より長く静かな画面は数えない） */
+  private hqCount(now: number): number {
+    let n = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment() as Attachment | null;
+      if (a?.host && now - (a.seen ?? 0) <= HQ_QUIET_MS) n++;
+    }
+    return n;
+  }
+
+  /** 本部の画面から何かが届いた：時刻を覚え直す。静かだった本部が戻ってきたのなら、まわりにも知らせる */
+  private hqHeard(ws: WebSocket, att: Attachment, now: number): void {
+    const wasQuiet = now - (att.seen ?? 0) > HQ_QUIET_MS;
+    att.seen = now;
+    ws.serializeAttachment(att);
+    if (wasQuiet) this.hqChanged();
+    else this.sendSnapTo(this.sosCallers());
+  }
+
+  /** 本部の画面が増えた・減った：ほかの本部と、救護を呼んでいる人に送り直す */
+  private hqChanged(): void {
+    this.scheduleHostUpdate();
+    this.sendSnapTo(this.sosCallers());
+  }
+
+  /** 救護を呼んでいて、まだ終わっていない人 */
+  private sosCallers(): string[] {
+    const out: string[] = [];
+    for (const r of this.sosByPid.values()) if (r.status === 'open' || r.status === 'ack') out.push(r.pid);
+    return out;
   }
 
   private hostSos(connected: Set<string>): HostSos[] {
@@ -3279,10 +3340,13 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
     att.host = true;
+    att.seen = Date.now();
     delete att.pid;
     delete att.mid;
     delete att.reclaim;
     ws.serializeAttachment(att);
+    // 本部の画面が増えた：ほかの本部の「本部 ◯台」と、救護を呼んでいる人の画面を直す
+    this.hqChanged();
     this.sendSnap(ws, att);
     this.sendGlowTo(ws, Date.now());
     this.sendChatTo(ws, att);
@@ -5002,6 +5066,7 @@ export class GameRoom extends DurableObject<Env> {
     }
     return {
       sos: this.hostSos(connected),
+      hqs: this.hqCount(Date.now()),
       total: active.length,
       connected: active.filter((p) => connected.has(p.pid)).length,
       assigned: inAssign.length,
