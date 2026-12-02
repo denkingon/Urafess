@@ -2,7 +2,8 @@
 import './dev';
 import type { LogLine } from '../shared/logline';
 import './styles.css';
-import { RunReporter } from '../shared/run';
+import { bearingDeg, compassName, compassNameEn, distanceText, distanceTextEn, RunReporter } from '../shared/run';
+import { AreaWatch } from '../shared/area';
 import { encodeHostKey, HQ_NAME, isHQName } from '../shared/hostkey';
 import { MATES_SEND_EVERY_MS } from '../shared/rules';
 import { bootQuiet, connectingView, participantView, type PhoneView } from '../shared/viewmodel';
@@ -229,9 +230,39 @@ function startHata(): void {
   const sos = createSos({ client, sensors: { position: () => fix }, gameId });
   document.body.append(sos.btn, sos.sheet);
   startUpdateChecks(() => !document.body.classList.contains('hata-play') && !sos.active());
+  // 遊ぶ範囲（共通設定で描いたもの）：旗の試合中に外へ出た人に、戻る向きと距離を出す。数えるかどうかは変えない（知らせるだけ）
+  const watch = new AreaWatch();
+  const outBox = document.createElement('div');
+  outBox.className = 'ht-out';
+  outBox.setAttribute('role', 'alert');
+  outBox.hidden = true;
+  outBox.innerHTML = '<b>範囲の外。戻れ<i>OUT OF BOUNDS. GO BACK</i></b><span></span>';
+  const outWhere = outBox.querySelector('span') as HTMLElement;
+  document.body.append(outBox);
   let entered = false;
   loop(() => {
     const s = client.state;
+    const now = Date.now();
+    const playing = document.body.classList.contains('hata-play');
+    const here = fix && now - fix.at < 30_000 ? { lat: fix.lat, lon: fix.lon } : null;
+    const isOut = playing && watch.feed(s.game?.area?.pts ?? null, here, now);
+    if (!playing) watch.reset();
+    if (isOut === outBox.hidden) {
+      outBox.hidden = !isOut;
+      document.body.classList.toggle('hata-out', isOut);
+      if (isOut) {
+        try {
+          navigator.vibrate?.([700, 150, 700]);
+        } catch {
+          // 震えない端末
+        }
+      }
+    }
+    if (isOut && here && watch.last) {
+      const deg = bearingDeg(here, watch.last.nearest);
+      const text = `${compassName(deg)}へ ${distanceText(watch.last.edgeM)}　${compassNameEn(deg)} ${distanceTextEn(watch.last.edgeM)}`;
+      if (outWhere.textContent !== text) outWhere.textContent = text;
+    }
     if (s.phase === 'known' && !entered) {
       // 「◯◯で入る」のボタンは飛ばす（名前はもう入れてある）
       entered = true;
