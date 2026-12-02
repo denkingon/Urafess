@@ -60,7 +60,7 @@ export function createHQ(actions: HostActions, sensors?: Sensors, onLeave?: () =
 
   // ---------- 足すもの ----------
   const head = make('header', 'hq-head',
-    '<h1>本部<span class="u">HQ</span></h1><div class="hq-head-r"><span data-hq="round"></span><span class="hq-conn" data-hq="conn"></span></div>');
+    '<h1>本部<span class="u">HQ</span><span class="hq-hqs" data-hq="hqs" hidden></span></h1><div class="hq-head-r"><span class="hq-head-s"><span data-hq="round"></span><span class="hq-conn" data-hq="conn"></span></span></div>');
   // ログ（端末のような窓）：記録を読める版のときだけ。窓は最後に根っこへ足す（「そのほか」に集められないように）
   let termEl: HTMLElement | null = null;
   if (actions.tailLog) {
@@ -335,12 +335,18 @@ export function createHQ(actions: HostActions, sensors?: Sensors, onLeave?: () =
 
       // 上の行と段階の帯
       text('round', game.stage === 'lobby' ? '' : `ラウンド ${Math.max(game.round, 1)}`);
-      once('conn', `${host.connected}/${host.total}/${input.online}/${host.hqs ?? ''}`, () => {
+      once('conn', `${host.connected}/${host.total}/${input.online}`, () => {
         const c = hq('conn');
-        // 本部の画面が何台つながっているか（自分も入れて）。1台だけの夜は、そのスマホが落ちると誰も進められない
-        const hqs = host.hqs === undefined ? '' : `・本部 ${host.hqs}台`;
-        c.textContent = input.online ? `つながり ${host.connected}/${host.total}${hqs}` : '切断中';
+        c.textContent = input.online ? `つながり ${host.connected}/${host.total}` : '切断中';
         c.classList.toggle('is-bad', !input.online || host.connected < host.total);
+      });
+      // 題の横：本部の画面が何台つながっているか（自分も入れて）。1台だけの夜は、そのスマホが落ちると誰も進められないので朱で出す
+      once('hqs', `${host.hqs ?? ''}/${input.online}`, () => {
+        const n = hq('hqs');
+        n.hidden = host.hqs === undefined || !input.online;
+        n.textContent = `${host.hqs ?? ''}台`;
+        n.classList.toggle('is-one', (host.hqs ?? 0) < 2);
+        n.title = (host.hqs ?? 0) < 2 ? '本部の画面はこの1台だけ。別のスマホの名前の欄に HQ と打てば、予備の本部になる' : `本部の画面が ${host.hqs}台つながっている`;
       });
       const cur = game.stage === 'lobby' ? -1 : game.stage === 'assigned' ? 0 : game.stage === 'result' || done ? 5 : game.stage === 'ended' ? 6 : phase ? phase.index + 1 : 0;
       const progress = phase ? 1 - phase.remainingMs / Math.max(1, game.durations[phase.index]) : 1;
