@@ -36,7 +36,7 @@ import { createRunLab } from './views/lab-run';
 import { createPerm } from './views/perm';
 import { createPhone } from './views/phone';
 import { createScreenKeeper } from './wake-lock';
-import { createSos, type SosScreen } from './views/sos';
+import { createSos, SOS_SHOWN, type SosScreen } from './views/sos';
 import { createSosHost } from './views/sos-host';
 
 // ---------- しくみの用意 ----------
@@ -227,9 +227,8 @@ function startHata(): void {
   }
   let fix: GeoFix | null = null;
   void import('./views/trial-hata').then((m) => m.mount(root, { player: true, onFix: (f) => (fix = { ...f, at: Date.now() }) }));
-  const sos = createSos({ client, sensors: { position: () => fix }, gameId });
-  document.body.append(sos.btn, sos.sheet);
-  startUpdateChecks(() => !document.body.classList.contains('hata-play') && !sos.active());
+  // 救護ボタンは重ねない（2026-12-03 本人「救護も消して」。本編の画面でも SOS_SHOWN で見えなくしている）
+  startUpdateChecks(() => !document.body.classList.contains('hata-play'));
   // 遊ぶ範囲（共通設定で描いたもの）：旗の試合中に外へ出た人に、戻る向きと距離を出す。数えるかどうかは変えない（知らせるだけ）
   const watch = new AreaWatch();
   const outBox = document.createElement('div');
@@ -272,7 +271,6 @@ function startHata(): void {
       toEntrance();
       return false;
     }
-    sos.update(s.me?.sos, s.phase === 'ready' && !!s.game && !!s.me, s.online);
   });
 }
 
@@ -514,7 +512,7 @@ function startPlayer(): void {
       }
     }
     sos!.update(s.me?.sos, sosReady, s.online);
-    phone.el.classList.toggle('has-sos', sosReady);
+    phone.el.classList.toggle('has-sos', sosReady && SOS_SHOWN);
     if (s.phase !== 'ready' || !s.game || !s.me) {
       show(phone.el);
       const waiting = connectingView(s.online);

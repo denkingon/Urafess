@@ -104,8 +104,8 @@ body.hata-play .hata-lobby, body.hata-play .sk-return { display: none; }
 .ht-num { position: fixed; z-index: 25; left: 0; right: 0; top: calc(8px + env(safe-area-inset-top)); display: none; padding: 8px 12px; background: rgba(14, 14, 14, .82); color: #f2f2f2; font: 600 14px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; pointer-events: none; }
 body.hata-play .ht-num.is-open { display: block; }
 
-/* 遊ぶ範囲の外に出た人（参加者の入口 /hata だけ）。旗の色の上でも読めるように、闇の札に白い字。右上の救護ボタンの下に置く */
-.ht-out { position: fixed; z-index: 26; left: 12px; right: 12px; top: calc(84px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; background: #0b0c10; color: #f1ede4; border: 3px solid #f1ede4; pointer-events: none; }
+/* 遊ぶ範囲の外に出た人（参加者の入口 /hata だけ）。旗の色の上でも読めるように、闇の札に白い字 */
+.ht-out { position: fixed; z-index: 26; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; background: #0b0c10; color: #f1ede4; border: 3px solid #f1ede4; pointer-events: none; }
 .ht-out[hidden] { display: none; }
 .ht-out b { font-size: 22px; font-weight: 900; line-height: 1.25; }
 .ht-out b i { display: block; font-style: normal; font-size: 16px; font-weight: 700; opacity: .8; }
