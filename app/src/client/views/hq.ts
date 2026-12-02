@@ -335,9 +335,11 @@ export function createHQ(actions: HostActions, sensors?: Sensors, onLeave?: () =
 
       // 上の行と段階の帯
       text('round', game.stage === 'lobby' ? '' : `ラウンド ${Math.max(game.round, 1)}`);
-      once('conn', `${host.connected}/${host.total}/${input.online}`, () => {
+      once('conn', `${host.connected}/${host.total}/${input.online}/${host.hqs ?? ''}`, () => {
         const c = hq('conn');
-        c.textContent = input.online ? `つながり ${host.connected}/${host.total}` : '切断中';
+        // 本部の画面が何台つながっているか（自分も入れて）。1台だけの夜は、そのスマホが落ちると誰も進められない
+        const hqs = host.hqs === undefined ? '' : `・本部 ${host.hqs}台`;
+        c.textContent = input.online ? `つながり ${host.connected}/${host.total}${hqs}` : '切断中';
         c.classList.toggle('is-bad', !input.online || host.connected < host.total);
       });
       const cur = game.stage === 'lobby' ? -1 : game.stage === 'assigned' ? 0 : game.stage === 'result' || done ? 5 : game.stage === 'ended' ? 6 : phase ? phase.index + 1 : 0;
