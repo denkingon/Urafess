@@ -37,6 +37,7 @@ UWB の捕獲はまだ入れていない（試作は本人の Mac の `~/urafess
 cd ios
 ./build.sh check            # 署名なしで組み立てが通るか
 ./build.sh sim              # シミュレーター向け
+./build.sh device TEAM_ID   # つないである iPhone に入れて開く（無料の Apple ID でもできる）
 ./build.sh upload TEAM_ID   # 署名して TestFlight へ上げる
 open Urafess.xcodeproj      # Xcode で開く
 ```

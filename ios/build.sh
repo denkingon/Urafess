@@ -2,6 +2,7 @@
 # Urafess（iPhone アプリ）を Mac で組み立てる。
 #   ./build.sh check            署名なしで組み立てが通るかだけ確かめる
 #   ./build.sh sim              シミュレーター向けに組み立てる（build/sim/ に Urafess.app）
+#   ./build.sh device TEAM_ID   つないである iPhone に入れて開く（無料の Apple ID のチームでもできる。7日で切れる）
 #   ./build.sh upload TEAM_ID   署名して App Store Connect（TestFlight）へ上げる
 #                               TEAM_ID は Apple Developer Program のチームの10文字。Xcode にその Apple ID でサインインしておく
 set -eu
@@ -18,6 +19,35 @@ case "${1:-check}" in
       -configuration Debug -derivedDataPath build/sim build | tail -3
     echo "build/sim/Build/Products/Debug-iphonesimulator/Urafess.app"
     ;;
+  device)
+    TEAM="${2:?TEAM_ID が要る}"
+    mkdir -p build
+    # つないである本物の iPhone を1台さがす（3つめに ID を書けば、その1台に入れる）
+    xcrun devicectl list devices --json-output build/devices.json >/dev/null 2>&1 || true
+    DEV="${3:-$(python3 - <<'PY'
+import json
+try:
+    ds = json.load(open("build/devices.json"))["result"]["devices"]
+except Exception:
+    ds = []
+real = [d for d in ds
+        if d.get("hardwareProperties", {}).get("reality") == "physical"
+        and d.get("hardwareProperties", {}).get("platform") == "iOS"]
+print(real[0]["identifier"] if real else "")
+PY
+)}"
+    if [ -z "$DEV" ]; then
+      echo "iPhone が見つからない。ケーブルでつないで、iPhone 側で「信頼」を押す" >&2
+      exit 1
+    fi
+    xcodebuild -project Urafess.xcodeproj -scheme Urafess -destination 'generic/platform=iOS' \
+      -configuration Debug -derivedDataPath build/device \
+      DEVELOPMENT_TEAM="$TEAM" -allowProvisioningUpdates build | tail -3
+    xcrun devicectl device install app --device "$DEV" build/device/Build/Products/Debug-iphoneos/Urafess.app
+    # 無料の Apple ID のときは、最初の1回だけ iPhone の 設定 → 一般 → VPNとデバイス管理 で開発元を信頼する
+    xcrun devicectl device process launch --device "$DEV" com.denkingon.urafess || \
+      echo "入った。開けないときは iPhone の 設定 → 一般 → VPNとデバイス管理 で信頼してから、アイコンを押す"
+    ;;
   upload)
     TEAM="${2:?TEAM_ID が要る}"
     # ビルド番号は上げるたびに増える必要がある。日時から作る
@@ -30,7 +60,7 @@ case "${1:-check}" in
     echo "上げた：ビルド $BUILD"
     ;;
   *)
-    echo "使い方: ./build.sh check | sim | upload TEAM_ID" >&2
+    echo "使い方: ./build.sh check | sim | device TEAM_ID | upload TEAM_ID" >&2
     exit 2
     ;;
 esac
