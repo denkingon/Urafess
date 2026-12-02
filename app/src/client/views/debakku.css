@@ -1,0 +1,51 @@
+/* デバック（/debakku）：道具なので白・黒・灰。色が付くのは、中に出す本物の画面だけ */
+body.dbk-body { margin: 0; background: #0b0c10; color: #f1ede4; overflow-x: hidden; }
+.dbk { min-height: 100vh; font-family: "BIZ UDPGothic", system-ui, sans-serif; font-size: 16px; -webkit-tap-highlight-color: transparent; }
+.dbk button { font: inherit; color: inherit; cursor: pointer; }
+
+.dbk-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #0b0c10; border-bottom: 1px solid #2b2e38; }
+.dbk-head h1 { margin: 0; font-size: 20px; letter-spacing: .04em; }
+.dbk-views { display: flex; gap: 4px; padding: 3px; border: 1px solid #2b2e38; border-radius: 10px; }
+.dbk-views button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; font-weight: 700; color: #a29d93; }
+.dbk-views button[aria-selected="true"] { background: #f1ede4; color: #0b0c10; }
+.dbk-back { margin-left: auto; color: #a29d93; font-size: 14px; text-decoration: none; white-space: nowrap; }
+
+.dbk [data-view] { display: none; }
+.dbk[data-v="tour"] [data-view="tour"], .dbk[data-v="panel"] [data-view="panel"] { display: block; }
+
+/* 一通り */
+.dbk-tour { padding: 8px 16px 48px; }
+.dbk-note { margin: 8px 0 4px; color: #a29d93; font-size: 14px; line-height: 1.6; }
+.dbk-group { margin: 22px 0 10px; font-size: 15px; font-weight: 700; color: #a29d93; border-bottom: 1px solid #2b2e38; padding-bottom: 6px; }
+.dbk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.dbk-tile { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: transparent; text-align: left; }
+.dbk-thumb { position: relative; display: block; width: 100%; aspect-ratio: 390 / 844; overflow: hidden; border-radius: 14px; border: 1px solid #2b2e38; background: #12131a; }
+.dbk-thumb iframe { position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; transform: scale(var(--ts, .4)); transform-origin: 0 0; pointer-events: none; background: #0b0c10; }
+.dbk-tile:hover .dbk-thumb, .dbk-tile:focus-visible .dbk-thumb { border-color: #f1ede4; }
+.dbk-cap { font-size: 13px; line-height: 1.4; color: #f1ede4; }
+
+/* 操作盤 */
+.dbk-panel { padding: 0 0 48px; }
+.dbk-stage { position: sticky; top: 61px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 16px 12px; background: #0b0c10; border-bottom: 1px solid #2b2e38; }
+.dbk-step { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 460px; }
+.dbk-step button { flex: 0 0 auto; width: 44px; height: 44px; border: 1px solid #2b2e38; border-radius: 10px; background: transparent; font-size: 24px; line-height: 1; }
+.dbk-step button:active { background: #2b2e38; }
+.dbk-where { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.dbk-where b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.dbk-where span { font-size: 12px; color: #a29d93; font-variant-numeric: tabular-nums; }
+.dbk-phone { position: relative; overflow: hidden; border-radius: 22px; border: 1px solid #2b2e38; background: #000; }
+.dbk-phone iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #0b0c10; }
+
+.dbk-board { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
+.dbk-row { display: flex; flex-direction: column; gap: 6px; }
+.dbk-label { font-size: 13px; font-weight: 700; color: #a29d93; }
+.dbk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dbk-chips button { min-height: 38px; padding: 0 12px; border: 1px solid #2b2e38; border-radius: 19px; background: transparent; font-size: 14px; white-space: nowrap; }
+.dbk-chips button[aria-pressed="true"] { border-color: #f1ede4; background: #f1ede4; color: #0b0c10; font-weight: 700; }
+
+/* 広い画面（PC・iPad 横）：画面を左、操作盤を右 */
+@media (min-width: 900px) {
+  .dbk[data-v="panel"] .dbk-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; align-items: start; }
+  .dbk-stage { top: 61px; border-bottom: 0; border-right: 1px solid #2b2e38; min-height: calc(100vh - 62px); box-sizing: border-box; }
+  .dbk-board { padding: 18px 24px; }
+}

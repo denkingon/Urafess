@@ -1,5 +1,5 @@
 import { linkDoor } from '../link';
-import { goToProbe, isDevName, isTestName } from '../shisaku';
+import { DEBAKKU_PATH, goToProbe, isDebakkuName, isDevName, isTestName } from '../shisaku';
 import { esc, say, sent } from '../ui';
 
 /**
@@ -117,6 +117,11 @@ export function createJoin(actions: EntryActions): JoinScreen {
     // 名前「UraDev」は試作の棚への合言葉：入らずに棚を開く
     if (isDevName(name)) {
       location.assign('/shisaku');
+      return;
+    }
+    // 名前「デバック」は、アプリの画面を一通り眺める所への合言葉：入らずに開く
+    if (isDebakkuName(name)) {
+      location.assign(DEBAKKU_PATH);
       return;
     }
     // 名前「りんく」「うらりんく」は QR とリンクのページへの合言葉：入らずにページを開く
