@@ -6,6 +6,7 @@
  * - 位置が粗すぎる人（誤差 50m 超）は数に入らない
  * - 開き直した人（同じ端末の印）は、同じ人として戻る
  * - 記録は、その部屋に入った端末だけが読める（部屋の名前だけでは読めない）
+ * - 試合の外では、1秒ごとには配らない（無料枠のため）。入る・出る・位置の誤差は、変わったときに届く
  *
  * 実行：npx vitest run --config vitest.sim.config.ts sim/hata.test.ts
  */
@@ -59,11 +60,13 @@ async function startServer(): Promise<void> {
 
 class Phone {
   snap: HataSnap | null = null;
+  /** 届いた数 */
+  got = 0;
   private ws: WebSocket;
   constructor(
     readonly device: string,
     readonly name: string,
-    readonly side: Side,
+    readonly side: Side | null,
   ) {
     this.ws = this.open();
   }
@@ -72,6 +75,7 @@ class Phone {
     ws.addEventListener('open', () => this.send({ t: 'me', name: this.name, side: this.side }));
     ws.addEventListener('message', (e) => {
       this.snap = JSON.parse(String(e.data)) as HataSnap;
+      this.got += 1;
     });
     return ws;
   }
@@ -122,7 +126,20 @@ describe('旗（最小版）の部屋', () => {
     await waitFor('つまみが届く', () => shu2.snap?.rules.flagSec === 60);
     expect(shu2.snap!.rules.meetM).toBe(15);
 
+    // 試合の外では、1秒ごとには配られない（何も変わらなければ、部屋は何もしない）
+    await sleep(600);
+    const quiet = shu1.got;
+    await sleep(2_500);
+    expect(shu1.got).toBe(quiet);
+    // 入る・出るは、そのとき届く
+    const miru = new Phone('dev-miru-001', 'みる', null);
+    phones.push(miru);
+    await waitFor('4人目が見える', () => shu1.snap?.members.length === 4);
+    miru.close();
+    await waitFor('出たのが見える', () => shu1.snap?.members.length === 3);
+
     shu1.pos(0, 0);
+    await waitFor('位置の誤差が、ほかの人に届く', () => tsuki.snap?.members.find((m) => m.name === 'しゅ1')?.acc === 6);
     shu2.pos(0, 4, 80); // 粗すぎる：使われない
     tsuki.pos(60, 0);
     await sleep(300);
@@ -171,5 +188,11 @@ describe('旗（最小版）の部屋', () => {
     await waitFor('入口へ戻る', () => [shu1, shu2, tsuki].every((p) => p.snap?.phase === 'lobby'));
     expect(tsuki.snap!.result).toMatchObject({ counts: [2, 1], why: 'stopped' });
     expect(tsuki.view).toBeNull();
+
+    // 試合が終わったら、1秒ごとの動きは止まる
+    await sleep(1_500);
+    const after = tsuki.got;
+    await sleep(2_500);
+    expect(tsuki.got).toBe(after);
   });
 });

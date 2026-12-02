@@ -24,11 +24,17 @@ import type { Env } from './room';
 /**
  * 旗（最小版）の部屋（/api/hata/<部屋>/…）。試作の棚の「旗」だけがつなぐ。本番のゲームの部屋（GameRoom）とは別のもの。
  *
- * /api/hata/<部屋>/ws?d=端末   … スマホがつなぐ WebSocket。位置を送り、1秒ごとに「自分の画面に映すもの」を受け取る
+ * /api/hata/<部屋>/ws?d=端末   … スマホがつなぐ WebSocket。位置を送り、試合中は1秒ごとに「自分の画面に映すもの」を受け取る
  * /api/hata/<部屋>/log?d=端末   … 記録（JSON）。?run=番号 で回を選ぶ。?ticks=0 で1秒ごとの行を省く
  * /api/hata/<部屋>/clear?d=端末 … 記録を消す（POST）
  *
  * ルールは shared/hata.ts。ここは、位置を集めて1秒ごとに進め、1人ずつに配り、あとで見るために書き残すだけ。
+ *
+ * 無料枠（1日にリクエスト10万・書き込み10万行。アラーム1回＝1リクエスト＋1行）を食わない作り（2026-12-02）：
+ * - 1秒ごとのアラームは試合中だけ。試合の外では、何かが変わったとき（入る・出る・色・つまみ・位置）にだけ配る。
+ *   旗ゲームの画面を開いたままのスマホがあっても、部屋は眠る
+ * - 試合中に届いた位置は、1通ずつ書かず、その1秒の行（tick）にまとめて書く。読むとき（/log）に1通ずつの行（fix）へ戻す
+ *
  * 記録には位置が入るので、見られる・消せるのは、その部屋に入ったことのあるスマホだけ（端末の印 d が鍵になる。
  * 部屋の名前はコードから分かるので、名前だけでは見せない）
  */
@@ -37,6 +43,12 @@ export const HATA_PATH = /^\/api\/hata\/([A-Za-z0-9_-]{1,40})\/(ws|log|clear)$/;
 
 const DEVICE_RE = /^[A-Za-z0-9_-]{6,40}$/;
 const TICK_MS = 1_000;
+/** 試合の外：位置が届いても、配り直すのはこの間隔に1回まで（プレイヤー一覧の誤差 ±m のため） */
+const LOBBY_CAST_MS = 5_000;
+/** 試合の外：つながっていない人を名簿に残しておく時間 */
+const STALE_MS = 10 * 60_000;
+/** 1秒のあいだに書き残す位置の数の上限（多すぎる分は捨てる） */
+const FIX_MAX = 400;
 /** 位置の誤差がこれより大きいときは、その位置を使わない（前の位置のまま） */
 const ACC_MAX_M = 50;
 /** つながりが切れてからこの時間は、最後の位置にいることにする。過ぎたら「どの円の中にもいない」 */
@@ -85,6 +97,10 @@ const fresh = (): Saved => ({ phase: 'lobby', rules: { ...HATA_DEFAULT }, member
 export class HataRoom extends DurableObject<Env> {
   private readonly sql: SqlStorage;
   private s: Saved = fresh();
+  /** 試合中に届いた位置。次の1秒の行にまとめて書く：[端末, 緯度, 経度, 誤差, 使ったか, 届いた時刻] */
+  private fixes: [string, number, number, number, 0 | 1, number][] = [];
+  /** 試合の外で、位置を受けて最後に配った時刻 */
+  private lobbyCastAt = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -125,11 +141,27 @@ export class HataRoom extends DurableObject<Env> {
     }
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ d: device });
-    this.s.members[device] ??= { id: device, name: '', side: null, lat: null, lon: null, acc: null, seen: Date.now() };
-    this.s.members[device].seen = Date.now();
-    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
-    this.send(server, this.snapFor(device, this.connected()));
+    const now = Date.now();
+    this.s.members[device] ??= { id: device, name: '', side: null, lat: null, lon: null, acc: null, seen: now };
+    this.s.members[device].seen = now;
+    const on = this.connected();
+    if (this.s.phase === 'play') {
+      // 試合中は、次の1秒でみんなに配る。アラームが無くなっていたら掛け直す
+      if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + TICK_MS);
+      this.send(server, this.snapFor(device, on));
+    } else {
+      // 試合の外は1秒ごとの動きが無いので、入った時にみんなへ配る
+      this.prune(now, on);
+      this.broadcast(on);
+    }
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** 試合の外：長くつながっていない人は名簿から外す */
+  private prune(now: number, on: Set<string>): void {
+    for (const m of Object.values(this.s.members)) {
+      if (!on.has(m.id) && now - m.seen > STALE_MS) delete this.s.members[m.id];
+    }
   }
 
   private deviceOf(ws: WebSocket): string | null {
@@ -137,9 +169,10 @@ export class HataRoom extends DurableObject<Env> {
     return typeof a?.d === 'string' ? a.d : null;
   }
 
-  private connected(): Set<string> {
+  private connected(except?: WebSocket): Set<string> {
     const on = new Set<string>();
     for (const ws of this.ctx.getWebSockets()) {
+      if (ws === except) continue;
       const d = this.deviceOf(ws);
       if (d) on.add(d);
     }
@@ -164,6 +197,24 @@ export class HataRoom extends DurableObject<Env> {
 
   async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
     this.shut(ws, code === 1005 || code === 1006 ? 1000 : code, reason);
+    await this.left(ws);
+  }
+
+  async webSocketError(ws: WebSocket): Promise<void> {
+    await this.left(ws);
+  }
+
+  /** つながりが切れた。試合の外は1秒ごとの動きが無いので、ここで残りの人へ配る（試合中は次の1秒で配る） */
+  private async left(ws: WebSocket): Promise<void> {
+    const now = Date.now();
+    const id = this.deviceOf(ws);
+    const on = this.connected(ws);
+    const m = id ? this.s.members[id] : null;
+    if (m && !on.has(m.id)) m.seen = now;
+    if (this.s.phase === 'play') return;
+    this.prune(now, on);
+    await this.save();
+    this.broadcast(on, ws);
   }
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
@@ -191,8 +242,15 @@ export class HataRoom extends DurableObject<Env> {
           m.lon = lon;
           this.s.origin ??= { lat, lon };
         }
-        if (this.s.phase === 'play') this.write(now, 'fix', { id, lat, lon, acc: m.acc, used: ok });
-        return; // 配るのは次の1秒
+        if (this.s.phase === 'play') {
+          // 書くのも配るのも次の1秒（1通ごとに1行書くと、25人・1時間で書き込みの無料枠を使い切る）
+          if (this.fixes.length < FIX_MAX) this.fixes.push([id, lat, lon, m.acc, ok ? 1 : 0, now]);
+          return;
+        }
+        // 試合の外：プレイヤー一覧の誤差のために配る。LOBBY_CAST_MS に1回まで。眠っても位置が残るように、配る時に覚える
+        if (now - this.lobbyCastAt < LOBBY_CAST_MS) return;
+        this.lobbyCastAt = now;
+        break;
       }
       case 'me': {
         if (typeof msg.name === 'string') m.name = msg.name.normalize('NFKC').trim().slice(0, 12);
@@ -208,6 +266,7 @@ export class HataRoom extends DurableObject<Env> {
       case 'start':
         if (this.s.phase !== 'lobby' || m.side === null) return;
         this.start(id, now, msg.script === true, msg.fast);
+        await this.ctx.storage.setAlarm(now + TICK_MS);
         break;
       case 'stop':
         if (this.s.phase !== 'play') return;
@@ -240,6 +299,7 @@ export class HataRoom extends DurableObject<Env> {
     this.s.run += 1;
     this.s.lastTick = now;
     this.s.result = null;
+    this.fixes = [];
     this.sql.exec(`DELETE FROM log WHERE run <= ?`, this.s.run - KEEP_RUNS);
     this.write(now, 'start', {
       rules: this.s.rules,
@@ -267,26 +327,20 @@ export class HataRoom extends DurableObject<Env> {
     return this.s.members[id]?.name || SCRIPT_BOTS.find((b) => b.id === id)?.name || '';
   }
 
-  /** 1秒ごと：位置を入れて、ルールを進めて、配る */
+  /** 試合中の1秒ごと：位置を入れて、ルールを進めて、配る。試合が終わったら掛け直さない（部屋は眠る） */
   async alarm(): Promise<void> {
+    // 試合の外に来たアラーム（「やめる」の直後に残っていた1回、前の版が掛けたもの）は何もしない
+    if (this.s.phase !== 'play' || !this.s.game) return;
     const now = Date.now();
     const on = this.connected();
     for (const id of on) {
       const m = this.s.members[id];
       if (m) m.seen = now;
     }
-    if (this.s.phase === 'play' && this.s.game) {
-      this.advance(now, on);
-      await this.save();
-    } else {
-      // 試合の外：長くいない人は名簿から外す
-      for (const m of Object.values(this.s.members)) {
-        if (now - m.seen > 10 * 60_000) delete this.s.members[m.id];
-      }
-    }
+    this.advance(now, on);
+    await this.save();
     this.broadcast(on);
-    if (on.size > 0 || this.s.phase === 'play') await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
-    else await this.save();
+    if (this.s.phase === 'play') await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
   }
 
   private advance(now: number, on: Set<string>): void {
@@ -334,7 +388,10 @@ export class HataRoom extends DurableObject<Env> {
       t: r1(g.t),
       flags: g.flags.map((f) => [f.id, Math.round(f.q * 1000) / 1000, f.n[0], f.n[1], f.out[0], f.out[1], f.slow ? 1 : 0]),
       players: g.players.map((p) => [p.id, p.side, p.st === 'lost' ? 'lost' : p.bound !== null ? 'away' : p.flag !== null ? 'in' : 'out', p.here ? r1(p.x) : null, p.here ? r1(p.y) : null]),
+      // この1秒に届いた位置（読むときに、1通ずつの行 fix に戻す）
+      ...(this.fixes.length ? { fix: this.fixes } : {}),
     });
+    this.fixes = [];
     if (g.over) this.finish(now, g.t >= this.s.rules.matchSec ? 'time' : 'one-color');
   }
 
@@ -380,8 +437,9 @@ export class HataRoom extends DurableObject<Env> {
     };
   }
 
-  private broadcast(on: Set<string> = this.connected()): void {
+  private broadcast(on: Set<string> = this.connected(), except?: WebSocket): void {
     for (const ws of this.ctx.getWebSockets()) {
+      if (ws === except) continue;
       const d = this.deviceOf(ws);
       if (d) this.send(ws, this.snapFor(d, on));
     }
@@ -424,6 +482,14 @@ export class HataRoom extends DurableObject<Env> {
         v = JSON.parse(r.v);
       } catch {
         // 壊れた行は中身なしで残す
+      }
+      // 試合中の位置は tick の行にまとめて書いてある。前の形（1通＝1行の fix）に戻して返す
+      const packed = r.k === 'tick' ? (v as { fix?: unknown } | null)?.fix : undefined;
+      if (Array.isArray(packed)) {
+        for (const f of packed as [string, number, number, number, 0 | 1, number][]) {
+          rows.push({ at: f[5], k: 'fix', v: { id: f[0], lat: f[1], lon: f[2], acc: f[3], used: f[4] === 1 } });
+        }
+        delete (v as { fix?: unknown }).fix;
       }
       rows.push({ at: r.at, k: r.k, v });
     }

@@ -266,7 +266,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
       retry = 0;
       online = true;
       sendMe();
-      if (lastFix) send({ t: 'pos', ...lastFix });
+      sendFix();
     });
     sock.addEventListener('message', (e) => {
       let m: HataSnap;
@@ -276,6 +276,8 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
         return;
       }
       if (m.t !== 's') return;
+      // 試合が始まった瞬間に、いまの位置を送る（試合の外では、まばらにしか送っていない）
+      if (m.phase === 'play' && snap?.phase !== 'play') sendFix();
       snap = m;
       snapAt = performance.now();
       render();
@@ -295,6 +297,21 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
   let lastFix: { lat: number; lon: number; acc: number } | null = null;
   let lastSent = 0;
   let watchId: number | null = null;
+  /**
+   * 位置を送る間隔。試合中は3秒、試合の外は10秒（プレイヤー一覧の誤差 ±m のためだけ）。
+   * 前は 0.9 秒ごとだった。25人・1時間で約10万通になり、サーバーの無料枠（1日10万）に届くので広げた（2026-12-02）。
+   * 部屋が旗を進めるのは1秒ごとのまま。歩きで約4m、走りで約12m ぶん、位置が古くなる
+   */
+  const POS_PLAY_MS = 3_000;
+  const POS_LOBBY_MS = 10_000;
+  let sentAcc = Infinity;
+  /** いまの位置をすぐ送る（つないだ時・試合が始まった時・「始める」を押した時） */
+  function sendFix(): void {
+    if (!lastFix) return;
+    lastSent = Date.now();
+    sentAcc = lastFix.acc;
+    send({ t: 'pos', ...lastFix });
+  }
   const startGeo = (): void => {
     if (geo === 'none') return;
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
@@ -303,11 +320,11 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
       (p) => {
         geo = 'on';
         lastFix = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
-        const now = Date.now();
-        if (now - lastSent >= 900) {
-          lastSent = now;
-          send({ t: 'pos', ...lastFix });
-        }
+        // スマホが位置を出すのは約1秒ごと。少し手前で切って、3回目・10回目を逃さない
+        // 誤差がぐっと良くなったとき（つけた直後の粗い位置のあと）は、間隔を待たずに送る
+        const since = Date.now() - lastSent;
+        const due = since >= (snap?.phase === 'play' ? POS_PLAY_MS : POS_LOBBY_MS) - 200;
+        if (due || (since >= 900 && lastFix.acc < sentAcc * 0.7)) sendFix();
         if (snap?.phase !== 'play') renderGeo();
       },
       (err) => {
@@ -499,6 +516,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
     } else if (d.a === 'start' || d.a === 'solo') {
       // 位置をまだつけていなければ、ここで聞く（押した中でなら、許可の画面が出せる）。ひとりで見るときは聞かない（机の上でも動く）
       if (geo === 'off' && !solo) startGeo();
+      sendFix();
       send({ t: 'start', script: d.a === 'solo', fast });
     } else if (d.a === 'stop') {
       send({ t: 'stop' });
