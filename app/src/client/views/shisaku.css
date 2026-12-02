@@ -56,3 +56,5 @@
 .shisaku .dev-keep .cap-host-head b { white-space: nowrap; }
 .shisaku .dev-keep .seg button { padding: 0 4px; font-size: 15px; white-space: nowrap; }
 .shisaku .dev-keep .area-btns button { font-size: 15px; }
+/* 白い地の「決める」は、字を地の色にする（上の .shisaku button の字の色に負けて、白い地に白い字になっていた） */
+.shisaku .dev-keep button.primary:not(:disabled) { color: var(--bg); }
