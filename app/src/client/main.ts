@@ -12,7 +12,7 @@ import { getCodec } from './sound/codec';
 import { AnnounceChime } from './sound/chime';
 import { SoundEmitter } from './sound/emitter';
 import { SoundListener } from './sound/listener';
-import { Sensors } from './sense';
+import { Sensors, type GeoFix } from './sense';
 import { Perms } from './perms';
 import { adoptTryParam, onCount, trialOn } from './shisaku';
 import { callAccount, createAccount, errorText } from './views/account';
@@ -49,6 +49,8 @@ const isDebug = route === '/debug';
 const isShisaku = route === '/shisaku';
 /** 旗ゲームの参加者の入口（色を選ぶ・位置を許可する・待つ、だけ） */
 const isHata = route === '/hata';
+/** 名前を入れに行った人が、入ったあと戻る先（/hata…）。このタブを開いている間だけ覚える。下の道分けより前に置く（道分けの中から使う） */
+const NEXT_KEY = 'urafess:next';
 const isLink = route === '/link' || route === '/uralink';
 const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/game/${gameId}/ws`;
 
@@ -93,8 +95,8 @@ if (isShisaku) {
   const screen = params.get('s');
   void import('./views/shisaku').then((m) => (screen ? m.startTrialScreen(root, screen, devHostSettings) : m.startDev(root, undefined, devHostSettings)));
 } else if (isHata) {
-  // 旗ゲームの参加者の入口（/hata）。DEV の画面（ルール設定・始める）は通らない
-  void import('./views/trial-hata').then((m) => m.mount(root, { player: true }));
+  // 旗ゲームの参加者の入口（/hata）。DEV の画面（ルール設定・始める）は通らない。LINE の中で開いたら、外のブラウザへ開き直す
+  if (!(installPath() === 'line' && escapeLine())) startHata();
 } else if (isLink) {
   // りんく（/link）・うらりんく（/uralink）：QR とリンクをまとめたページ。開いたときにだけ読み込む
   void import('./views/link').then((m) => m.startLinks(root, route === '/uralink'));
@@ -202,6 +204,45 @@ function sessionSet(k: string, v: string): void {
   } catch {
     // 使えない端末では、次に開いたときにまた案内が出るだけ
   }
+}
+
+// ---------- 旗ゲームの参加者（/hata） ----------
+
+/**
+ * 旗ゲームの参加者の画面に、いつもの緊急ボタン（救護の呼び出し）を重ねる（2026-12-03。30人で開くための穴埋め）。
+ * 緊急ボタンは本番の部屋の名簿につながるので、名前をまだ入れていないスマホは、先にいつもの入口へ送る（入ったら、ここへ戻ってくる）。
+ * 旗の試合そのものは旗の部屋で進み、本番の部屋とは名簿だけがつながる
+ */
+function startHata(): void {
+  const client = makeClient({ kind: 'player' });
+  const toEntrance = (): void => {
+    client.stop();
+    sessionSet(NEXT_KEY, location.pathname + location.search);
+    location.replace(`/${gameId === 'main' ? '' : `?g=${gameId}`}`);
+  };
+  if (!client.state.identity) {
+    toEntrance();
+    return;
+  }
+  let fix: GeoFix | null = null;
+  void import('./views/trial-hata').then((m) => m.mount(root, { player: true, onFix: (f) => (fix = { ...f, at: Date.now() }) }));
+  const sos = createSos({ client, sensors: { position: () => fix }, gameId });
+  document.body.append(sos.btn, sos.sheet);
+  startUpdateChecks(() => !document.body.classList.contains('hata-play') && !sos.active());
+  let entered = false;
+  loop(() => {
+    const s = client.state;
+    if (s.phase === 'known' && !entered) {
+      // 「◯◯で入る」のボタンは飛ばす（名前はもう入れてある）
+      entered = true;
+      client.enter();
+    } else if (s.phase === 'need-name' || s.phase === 'taken') {
+      // 名簿から消えていた・名前を取られていた：いつもの入口で入り直す
+      toEntrance();
+      return false;
+    }
+    sos.update(s.me?.sos, s.phase === 'ready' && !!s.game && !!s.me, s.online);
+  });
 }
 
 // ---------- 参加者 ----------
@@ -432,6 +473,15 @@ function startPlayer(): void {
       return;
     }
     const sosReady = s.phase === 'ready' && !!s.game && !!s.me;
+    // 旗ゲームの参加者の入口（/hata）から名前を入れに来た人：入れたら、旗の画面へ戻す
+    const next = sosReady ? sessionGet(NEXT_KEY) : null;
+    if (next) {
+      sessionSet(NEXT_KEY, '');
+      if (/^\/hata(\?[\w=&%.-]*)?$/.test(next)) {
+        location.replace(next);
+        return false;
+      }
+    }
     sos!.update(s.me?.sos, sosReady, s.online);
     phone.el.classList.toggle('has-sos', sosReady);
     if (s.phase !== 'ready' || !s.game || !s.me) {

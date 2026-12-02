@@ -38,7 +38,7 @@ function aidSVG(): string {
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="currentColor"/></svg>';
 }
 
-export function createSos(deps: { client: GameClient; sensors: Sensors; gameId: string }): SosScreen {
+export function createSos(deps: { client: GameClient; /** いま分かっている位置（旗ゲームの画面は、自分の位置の出どころを渡す） */ sensors: Pick<Sensors, 'position'>; gameId: string }): SosScreen {
   const key = `urafess:sos:${deps.gameId}`;
   const load = (): Local | null => {
     try {

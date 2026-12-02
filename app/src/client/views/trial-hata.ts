@@ -162,6 +162,8 @@ export interface MountOpts {
   solo?: boolean;
   /** 参加者の入口（/hata）：色を選ぶ・位置を許可する・待つ、だけ。始める・ルール設定・やめるは出さない */
   player?: boolean;
+  /** 位置が届くたびに呼ぶ（緊急ボタンが、呼び出しに位置を添えるため） */
+  onFix?: (fix: { lat: number; lon: number; acc: number }) => void;
 }
 
 export function mount(root: HTMLElement, opts: MountOpts = {}): void {
@@ -337,6 +339,7 @@ export function mount(root: HTMLElement, opts: MountOpts = {}): void {
       (p) => {
         geo = 'on';
         lastFix = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+        opts.onFix?.(lastFix);
         // スマホが位置を出すのは約1秒ごと。少し手前で切って、3回目・10回目を逃さない
         // 誤差がぐっと良くなったとき（つけた直後の粗い位置のあと）は、間隔を待たずに送る
         const since = Date.now() - lastSent;
