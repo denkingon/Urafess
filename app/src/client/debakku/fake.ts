@@ -1,5 +1,6 @@
 import type { HataUp, Side } from '../../shared/hata';
 import type { ServerMsg } from '../../shared/protocol';
+import { SoundListener } from '../sound/listener';
 import { buildGame, buildHata, chatOf, decodeScene, glowOf, matesOf, ME_NAME, myPos, noticeOf, type Scene } from './scene';
 
 /**
@@ -308,6 +309,12 @@ function install(start: Scene): void {
   };
   if (md) Object.defineProperty(md, 'getUserMedia', { value: (c: MediaStreamConstraints) => (c?.audio ? silent() : Promise.reject(new DOMException('debakku', 'NotAllowedError'))), configurable: true });
   else Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: () => silent(), enumerateDevices: async () => [] }, configurable: true });
+
+  // 許可ずみの場面では、マイクはいつも「音が来ている」ことにする（タップの前は音の処理が止まっていて、「マイクに音が来ていない」が出てしまうため）
+  if (granted()) {
+    Object.defineProperty(SoundListener.prototype, 'live', { get: () => true, configurable: true });
+    Object.defineProperty(SoundListener.prototype, 'silent', { get: () => false, configurable: true });
+  }
 
   // ---------- 操作盤から ----------
   window.addEventListener('message', (e) => {
