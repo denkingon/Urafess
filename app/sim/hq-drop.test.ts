@@ -61,10 +61,11 @@ async function startServer(): Promise<void> {
 
 const clients: GameClient[] = [];
 
-function client(kind: 'player' | 'host'): GameClient {
+/** side＝DEV の画面の「共通設定」のつなぎ（主催者だが、本部の画面ではない） */
+function client(kind: 'player' | 'host' | 'side'): GameClient {
   const c = new GameClient(
     { url: WS_URL, gameId: GAME, now: () => Date.now(), storage: memoryStore(), createSocket: (u) => new WebSocket(u) as never },
-    kind === 'host' ? { kind: 'host', token: TOKEN } : { kind: 'player' },
+    kind === 'player' ? { kind: 'player' } : { kind: 'host', token: TOKEN, side: kind === 'side' },
   );
   c.start();
   clients.push(c);
@@ -106,6 +107,10 @@ describe('本部のスマホが落ちる', () => {
     // 本部のスマホが落ちる（ここから本部の画面は1つも無い）
     hq1.stop();
     await sleep(400);
+    // DEV の画面の「共通設定」だけが開いている：主催者としてつながるが、救護の呼び出しは映さないので、本部がいることにはならない
+    const dev = client('side');
+    await waitFor('共通設定がつながる', () => dev.state.phase === 'ready' && dev.state.host?.total === 4);
+    expect(dev.state.host?.hqs).toBe(0);
 
     // 本部がいない間の救護：サーバーには届くが、見ている本部がいないことが本人に返る
     const caller = players[0];
@@ -139,5 +144,7 @@ describe('本部のスマホが落ちる', () => {
     await waitFor('本部が2台', () => hq2.state.host?.hqs === 2 && hq3.state.host?.hqs === 2);
     hq3.stop();
     await waitFor('本部が1台に戻る', () => hq2.state.host?.hqs === 1);
+    // 共通設定のつなぎ（dev）はずっとつながっているが、台数には入っていない。設定は変えられる
+    expect(dev.state.host?.hqs).toBe(1);
   }, 120_000);
 });

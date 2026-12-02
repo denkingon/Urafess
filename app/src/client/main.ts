@@ -631,7 +631,8 @@ function startHost(token: string): void {
 function devHostSettings(): { el: HTMLElement; map: HTMLElement; chat: HTMLElement } | null {
   const token = storage.get('urafess:host-token');
   if (!token) return null;
-  const client = makeClient({ kind: 'host' as const, token });
+  // 共通設定は救護の呼び出しを映さないので、本部の画面としては数えさせない（side）
+  const client = makeClient({ kind: 'host' as const, token, side: true });
   const host = createHost({
     command: (op, extra) => client.command(op, extra),
     chat: (to, text) => client.hostChat(to, text),

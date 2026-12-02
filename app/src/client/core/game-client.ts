@@ -43,7 +43,8 @@ export interface ClientDeps {
   random?: () => number;
 }
 
-export type ClientMode = { kind: 'player' } | { kind: 'host'; token: string };
+/** side＝本部の画面ではない主催者のつなぎ（DEV の画面の「共通設定」）。本部の台数に数えない */
+export type ClientMode = { kind: 'player' } | { kind: 'host'; token: string; side?: boolean };
 
 export interface Identity {
   pid: string;
@@ -664,7 +665,7 @@ export class GameClient {
 
   private hello(): void {
     if (this.mode.kind === 'host') {
-      this.send({ t: 'host', token: this.mode.token });
+      this.send(this.mode.side ? { t: 'host', token: this.mode.token, side: true } : { t: 'host', token: this.mode.token });
     } else if (this.state.identity) {
       this.send({ t: 'resume', pid: this.state.identity.pid, key: this.state.identity.key });
       // 最近離した長押しは、切れていて届いたか分からないので送り直す（サーバーは同じ押し始めを2回数えない）
