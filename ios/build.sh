@@ -24,25 +24,31 @@ case "${1:-check}" in
     mkdir -p build
     # つないである本物の iPhone を1台さがす（3つめに ID を書けば、その1台に入れる）
     xcrun devicectl list devices --json-output build/devices.json >/dev/null 2>&1 || true
-    DEV="${3:-$(python3 - <<'PY'
-import json
+    PAIR="$(python3 - "${3:-}" <<'PY'
+import json, sys
+want = sys.argv[1] if len(sys.argv) > 1 else ""
 try:
     ds = json.load(open("build/devices.json"))["result"]["devices"]
 except Exception:
     ds = []
 real = [d for d in ds
         if d.get("hardwareProperties", {}).get("reality") == "physical"
-        and d.get("hardwareProperties", {}).get("platform") == "iOS"]
-print(real[0]["identifier"] if real else "")
+        and d.get("hardwareProperties", {}).get("platform") == "iOS"
+        and (not want or want in (d.get("identifier"), d.get("hardwareProperties", {}).get("udid")))]
+if real:
+    print(real[0]["identifier"], real[0]["hardwareProperties"].get("udid", ""))
 PY
-)}"
+)"
+    DEV="${PAIR%% *}"
+    UDID="${PAIR##* }"
     if [ -z "$DEV" ]; then
       echo "iPhone が見つからない。ケーブルでつないで、iPhone 側で「信頼」を押す" >&2
       exit 1
     fi
-    xcodebuild -project Urafess.xcodeproj -scheme Urafess -destination 'generic/platform=iOS' \
+    # その iPhone を宛先にすると、チームへの登録（無料の Apple ID でも要る）まで Xcode がやる
+    xcodebuild -project Urafess.xcodeproj -scheme Urafess -destination "platform=iOS,id=$UDID" \
       -configuration Debug -derivedDataPath build/device \
-      DEVELOPMENT_TEAM="$TEAM" -allowProvisioningUpdates build | tail -3
+      DEVELOPMENT_TEAM="$TEAM" -allowProvisioningUpdates -allowProvisioningDeviceRegistration build | tail -3
     xcrun devicectl device install app --device "$DEV" build/device/Build/Products/Debug-iphoneos/Urafess.app
     # 無料の Apple ID のときは、最初の1回だけ iPhone の 設定 → 一般 → VPNとデバイス管理 で開発元を信頼する
     xcrun devicectl device process launch --device "$DEV" com.denkingon.urafess || \
