@@ -116,13 +116,23 @@ export function createHQ(actions: HostActions, sensors?: Sensors, onLeave?: () =
   const rolesBox = make('div', 'hq-roles');
   rolesBox.hidden = true;
   const lobbyNote = make('p', 'note hq-lobby-note');
-  panel.map.append(old('[data-k="glow"]'), old('[data-k="area"]'));
+  // 遊ぶ範囲・牢屋・範囲の縮小と、チャットの制約・場所の名前は、DEV の画面の「共通設定」へ移した（2026-12-01 本人の指定）。
+  // ここには行き先だけ置く。部品は根っこの下に残して隠す（前のしくみが部品を探すので、消さない）。管理人画面には前のまま残っている
+  const g = new URLSearchParams(location.search).get('g');
+  const moved = (what: string) => {
+    const a = make('a', 'hq-moved', `<b>${what}</b><span>DEV の画面の「共通設定」で変える</span><i aria-hidden="true">→</i>`);
+    a.href = `/shisaku?t=common${g && g !== 'main' ? `&g=${encodeURIComponent(g)}` : ''}`;
+    return a;
+  };
+  hide('[data-k="area"]');
+  hide('[data-k="chatSet"]');
+  panel.map.append(old('[data-k="glow"]'), moved('遊ぶ範囲・牢屋・範囲の縮小'));
   panel.people.append(old('[data-k="asklist"]'), lobbyNote, rolesBox, old('[data-k="cap"]'), old('[data-k="duplist"]'), old('[data-k="names"]'));
   panel.mission.append(old('[data-k="missionPhoto"]'));
   // チャット：流れと送る欄は「話」、制約と場所の名前はデッキの札
   panel.chat.append(old('[data-k="chatFeed"]'));
   const chatCard = make('section', 'hq-card');
-  chatCard.append(old('[data-k="chatSet"]'));
+  chatCard.append(moved('チャットで送れるもの・場所の名前'));
 
   // デッキ：時間（＋−）・鬼と逃走者（＋−）・鬼のマイク・固定の札／そろい具合／夜とやり直し／記録
   const durations = old<HTMLDetailsElement>('details.durations');

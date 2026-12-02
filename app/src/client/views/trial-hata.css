@@ -1,0 +1,99 @@
+/* 試作：旗（最小版）。入口（ロビー）は道具の側なので白・黒・灰。色があるのは、色を選ぶ2つ・プレイヤーの色の印・旗の画面だけ */
+.hata-lobby { padding-top: calc(28px + env(safe-area-inset-top)); padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.hata-lobby.is-solo { padding-top: calc(64px + env(safe-area-inset-top)); padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+.hata-lobby .ht-tab, .hata-lobby .ht-page { display: flex; flex-direction: column; gap: 26px; }
+.hata-lobby .ht-tab[hidden], .hata-lobby .ht-page[hidden] { display: none; }
+/* ゲーム本編設定：ゲームの一覧（押すと、そのゲームの設定が開く） */
+.ht-games { display: flex; flex-direction: column; gap: 10px; }
+.ht-games button { width: 100%; min-height: 88px; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--field); color: var(--ink); text-align: left; }
+.ht-games button b { font-size: 24px; font-weight: 900; }
+.ht-games button span { grid-column: 1; font-size: 15px; line-height: 1.5; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.ht-games button span:empty { display: none; }
+.ht-games button i { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-size: 22px; color: var(--quiet); }
+.hata-lobby .ht-back { align-self: flex-start; min-height: 44px; margin-bottom: -8px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-size: 15px; font-weight: 700; }
+.hata-lobby .ht-link { min-height: 60px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--field); font-size: 17px; font-weight: 700; text-decoration: none; }
+.hata-lobby .ht-link i { font-style: normal; font-size: 20px; color: var(--quiet); }
+.hata-lobby h1 { margin: 0; font-size: 32px; font-weight: 900; }
+.hata-lobby p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--quiet); }
+.hata-lobby p:empty { display: none; }
+.hata-lobby header, .hata-lobby section { display: flex; flex-direction: column; gap: 10px; }
+.hata-lobby h2 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line-strong); font-size: 20px; font-weight: 900; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.hata-lobby h2 small { font-size: 14px; font-weight: 500; color: var(--quiet); }
+/* 「道具」のタブの中（views/shisaku.css）の見出しは、線を自分で引いている */
+.hata-lobby .shisaku h2 { padding-bottom: 0; border-bottom: 0; }
+.hata-lobby h3 { margin: 14px 0 0; font-size: 16px; font-weight: 700; line-height: 1.5; color: var(--ink); }
+.hata-lobby [data-k="knobs"] { display: flex; flex-direction: column; gap: 8px; }
+.hata-lobby [data-k="knobs"] h3:first-child { margin-top: 0; }
+.hata-lobby button { width: auto; -webkit-tap-highlight-color: transparent; }
+.hata-lobby .ht-note { padding: 12px 14px; border: 1px solid var(--ink); border-radius: 12px; color: var(--ink); font-weight: 700; }
+.hata-lobby .ht-off { color: var(--ink); font-weight: 700; }
+
+/* 下のタブ：選んだ方を白く塗る */
+.ht-tabs { position: fixed; z-index: 15; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; gap: 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line-strong); }
+.ht-tabs:empty { display: none; }
+.ht-tabs button { flex: 1 1 auto; min-height: 56px; padding: 0 6px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--quiet); display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.ht-tabs button b { font-size: 14px; font-weight: 900; }
+.ht-tabs button small { min-width: 22px; padding: 2px 5px; border-radius: 11px; border: 1px solid currentColor; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ht-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* 色：ここだけ本物の色。選んだ方は塗り、選んでいない方は枠だけ */
+.ht-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ht-sides button { min-height: 96px; border-radius: 14px; border: 2px solid var(--c); background: transparent; color: var(--c); font-size: 28px; font-weight: 900; }
+.ht-sides button[aria-pressed="true"] { background: var(--c); color: #0b0c10; }
+.ht-sides button:disabled { opacity: .45; }
+
+/* つまみ：選んだ値＝白く塗る（偽の参加者で回したページと同じ形） */
+.ht-pills { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.ht-pills button { min-height: 52px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--field); color: var(--ink); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.ht-pills button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ht-pills button:disabled { opacity: .45; }
+.ht-hint { font-size: 14px !important; }
+
+/* プレイヤー：上に色ごとの人数、下に1人1行。色の印は大きく、名前は太く、右にいちばん見たいこと */
+.ht-tally { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.ht-tally:empty { display: none; }
+.ht-tally div { min-height: 92px; padding: 10px 12px; border-radius: 14px; background: var(--c); color: #0b0c10; display: flex; flex-direction: column; justify-content: space-between; }
+.ht-tally span { font-size: 15px; font-weight: 900; }
+.ht-tally b { font-size: 44px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ht-tally .is-none { background: transparent; border: 1px dashed var(--line-strong); color: var(--quiet); }
+.ht-roster { display: flex; flex-direction: column; gap: 8px; }
+.ht-roster h2 { margin-top: 14px; }
+.ht-roster h2:first-child { margin-top: 0; }
+.ht-who { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 8px 14px 8px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--field); }
+.ht-who > i { flex: 0 0 auto; align-self: stretch; width: 44px; min-height: 50px; border-radius: 9px; background: var(--c, transparent); border: 2px solid var(--c, var(--line-strong)); }
+.ht-who:not([style]) > i { border-style: dashed; }
+.ht-who > b { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 900; line-height: 1.25; overflow: hidden; white-space: nowrap; }
+.ht-who > b small { flex: 0 0 auto; padding: 3px 8px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 900; }
+.ht-who > span { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.ht-who > span b { font-size: 18px; font-weight: 900; }
+.ht-who > span small { font-size: 13px; color: var(--quiet); }
+.ht-who > span.is-warn b { padding: 2px 8px; border-radius: 8px; background: var(--ink); color: var(--bg); }
+.ht-who.is-you { border-color: var(--ink); }
+.ht-who.is-off { opacity: .45; }
+.ht-who.is-lost > i { background: transparent; }
+.ht-me input { min-height: 52px; }
+.hata-lobby [data-k="geo2"]:empty { display: none; }
+
+.ht-go { display: flex; flex-direction: column; gap: 10px; }
+.ht-go button { width: 100%; min-height: 64px; border-radius: 14px; font-size: 20px; font-weight: 900; }
+.ht-go .ht-pills button { min-height: 52px; font-size: 16px; font-weight: 700; }
+.ht-go .ht-solo { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); }
+/* いま何人いるか（押すとプレイヤーへ） */
+.ht-go .ht-sum { min-height: 60px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--line-strong); background: var(--field); color: var(--ink); text-align: left; }
+.ht-go .ht-sum span { font-size: 14px; font-weight: 700; color: var(--quiet); }
+.ht-go .ht-sum b { flex: 1 1 auto; font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ht-go .ht-sum i { font-style: normal; font-size: 20px; color: var(--quiet); }
+.hata-lobby a { color: var(--ink); text-underline-offset: 3px; }
+
+/* 旗の画面：色だけ。字・数字・地図・押す物は無い */
+.ht-flag { position: fixed; inset: 0; z-index: 20; width: 100vw; height: 100dvh; display: none; touch-action: manipulation; }
+body.hata-play { overflow: hidden; background: #0b0c10; }
+body.hata-play .ht-flag { display: block; }
+body.hata-play .hata-lobby, body.hata-play .sk-return { display: none; }
+
+/* 3回たたくと出る道具（試作のあいだだけ）。色は使わない */
+.ht-bar { position: fixed; z-index: 30; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; gap: 8px; padding: 8px; border-radius: 16px; background: rgba(14, 14, 14, .9); border: 1px solid #5a5a5a; }
+.ht-bar.is-open { display: flex; }
+.ht-bar button { width: auto; min-height: 48px; padding: 0 16px; border-radius: 10px; border: 1px solid #5a5a5a; background: transparent; color: #f2f2f2; font: 700 15px/1 "Hiragino Sans", system-ui, sans-serif; white-space: nowrap; }
+.ht-num { position: fixed; z-index: 25; left: 0; right: 0; top: calc(8px + env(safe-area-inset-top)); display: none; padding: 8px 12px; background: rgba(14, 14, 14, .82); color: #f2f2f2; font: 600 14px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; pointer-events: none; }
+body.hata-play .ht-num.is-open { display: block; }

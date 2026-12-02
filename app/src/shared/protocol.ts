@@ -571,7 +571,8 @@ export type ClientMsg =
   | { t: 'reclaim'; name: string }
   /** 「前の◯◯に戻る」をやめる */
   | { t: 'reclaim-stop' }
-  | { t: 'host'; token: string }
+  /** side＝本部の画面ではない主催者のつなぎ（DEV の画面の「共通設定」）。設定は変えられるが、本部の台数にも、救護の「本部が見ている」にも数えない */
+  | { t: 'host'; token: string; side?: boolean }
   | { t: 'ping'; id: number; a: number }
   | { t: 'ack'; assignId: number }
   /** 役が画面に出た（ドラムロールが止まった。tap なら、本人がカードを止めた）。主催者画面の「役が出た」と記録に使う */

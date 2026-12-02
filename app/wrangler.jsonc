@@ -12,16 +12,18 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  // 1ゲーム＝1つの Durable Object（SQLite で保存）。夜テストの記録はテスト回ごとに1つ
+  // 1ゲーム＝1つの Durable Object（SQLite で保存）。夜テストの記録はテスト回ごとに1つ。旗（最小版・試作）は部屋ごとに1つ
   "durable_objects": {
     "bindings": [
       { "name": "GAME", "class_name": "GameRoom" },
-      { "name": "PROBE", "class_name": "ProbeHub" }
+      { "name": "PROBE", "class_name": "ProbeHub" },
+      { "name": "HATA", "class_name": "HataRoom" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["GameRoom"] },
-    { "tag": "v2", "new_sqlite_classes": ["ProbeHub"] }
+    { "tag": "v2", "new_sqlite_classes": ["ProbeHub"] },
+    { "tag": "v3", "new_sqlite_classes": ["HataRoom"] }
   ],
   "observability": { "enabled": true }
   // 主催者用の合言葉 HOST_TOKEN は、もう使っていない（主催者の鍵は本部の名前。src/shared/hostkey.ts）

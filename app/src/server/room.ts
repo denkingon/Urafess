@@ -148,6 +148,7 @@ import { eventToLine, eventsToCsv, type EventRow } from './log';
 import { cleanNightPlan, type NightPlan } from '../shared/night';
 import { cleanPresets, defaultPresets, fueshiPreset, FUESHI_PRESET_ID, presetDurations, PRESETS_MAX, type GameMode, type Preset } from '../shared/preset';
 import type { ProbeHub } from './probe';
+import type { HataRoom } from './hata';
 import { hostKeyCandidates, isHQName } from '../shared/hostkey';
 
 /** 本部の「ログ」の窓へ一度に返す行の上限 */
@@ -157,6 +158,8 @@ export interface Env {
   GAME: DurableObjectNamespace<GameRoom>;
   /** 夜テストの記録（テスト回ごとに1つ） */
   PROBE: DurableObjectNamespace<ProbeHub>;
+  /** 旗（最小版）の部屋。試作の棚の「旗」だけが使う */
+  HATA: DurableObjectNamespace<HataRoom>;
   ASSETS: Fetcher;
   /** 前の主催者用の合言葉。もう使っていない（主催者の鍵は本部の名前だけ。shared/hostkey.ts） */
   HOST_TOKEN?: string;
@@ -441,6 +444,8 @@ interface Attachment {
   /** 「前の◯◯に戻りたい」と主催者を待っている（rid＝頼みの印、mid＝戻りたい先） */
   reclaim?: { rid: string; mid: string; at: number };
   host?: boolean;
+  /** 主催者だが本部の画面ではない（DEV の画面の「共通設定」）。救護の呼び出しを映さないので、本部の台数にも「本部が見ている」にも数えない */
+  side?: boolean;
   /** 本部の画面：最後に何かが届いた時刻（HQ_SEEN_EVERY_MS ごとに覚え直す） */
   seen?: number;
   /** 本人が報告した時計の誤差（往復の半分, ms） */
@@ -1265,7 +1270,7 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
     const att = (ws.deserializeAttachment() as Attachment | null) ?? {};
-    if (att.host && now - (att.seen ?? 0) >= HQ_SEEN_EVERY_MS) this.hqHeard(ws, att, now);
+    if (att.host && !att.side && now - (att.seen ?? 0) >= HQ_SEEN_EVERY_MS) this.hqHeard(ws, att, now);
     // 時間が0になったのに結果がまだなら、先に決める（合図が来ない間に届いた操作でも、結果のあとの状態で受ける）
     if (msg.t !== 'ping' && msg.t !== 'sync') {
       this.missionTick(now);
@@ -1292,7 +1297,7 @@ export class GameRoom extends DurableObject<Env> {
         this.onReclaimStop(ws, att, now);
         return;
       case 'host':
-        this.onHost(ws, att, msg.token);
+        this.onHost(ws, att, msg.token, msg.side === true);
         return;
       case 'ack':
         this.onAck(att, Number(msg.assignId));
@@ -1382,7 +1387,7 @@ export class GameRoom extends DurableObject<Env> {
     }
     this.scheduleHostUpdate();
     // 本部の画面が切れた：救護を呼んでいる人の画面を直す（この時点では、切れた画面がまだ一覧に残っていることがあるので、閉じたあとにも送る）
-    const wasHost = att?.host === true;
+    const wasHost = att?.host === true && !att.side;
     if (wasHost) {
       try {
         ws.serializeAttachment({ ...att, host: false, seen: 0 });
@@ -3258,7 +3263,7 @@ export class GameRoom extends DurableObject<Env> {
     let last: number | null = null;
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() as Attachment | null;
-      if (a?.host && (last === null || (a.seen ?? 0) > last)) last = a.seen ?? 0;
+      if (a?.host && !a.side && (last === null || (a.seen ?? 0) > last)) last = a.seen ?? 0;
     }
     return last;
   }
@@ -3268,7 +3273,7 @@ export class GameRoom extends DurableObject<Env> {
     let n = 0;
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() as Attachment | null;
-      if (a?.host && now - (a.seen ?? 0) <= HQ_QUIET_MS) n++;
+      if (a?.host && !a.side && now - (a.seen ?? 0) <= HQ_QUIET_MS) n++;
     }
     return n;
   }
@@ -3331,19 +3336,21 @@ export class GameRoom extends DurableObject<Env> {
     return hostKeyCandidates(request.headers.get('x-host-token')).some((t) => this.isHostToken(t));
   }
 
-  private onHost(ws: WebSocket, att: Attachment, token: unknown): void {
+  private onHost(ws: WebSocket, att: Attachment, token: unknown, side = false): void {
     if (!this.isHostToken(token)) {
       this.send(ws, { t: 'denied' });
       return;
     }
     att.host = true;
     att.seen = Date.now();
+    if (side) att.side = true;
+    else delete att.side;
     delete att.pid;
     delete att.mid;
     delete att.reclaim;
     ws.serializeAttachment(att);
     // 本部の画面が増えた：ほかの本部の「本部 ◯台」と、救護を呼んでいる人の画面を直す
-    this.hqChanged();
+    if (!side) this.hqChanged();
     this.sendSnap(ws, att);
     this.sendGlowTo(ws, Date.now());
     this.sendChatTo(ws, att);
