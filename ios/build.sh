@@ -31,8 +31,9 @@ try:
     ds = json.load(open("build/devices.json"))["result"]["devices"]
 except Exception:
     ds = []
+# 本物の iPhone は reality が空のことがある（12/2 に実機で確認）。シミュレーターだけ除く
 real = [d for d in ds
-        if d.get("hardwareProperties", {}).get("reality") == "physical"
+        if d.get("hardwareProperties", {}).get("reality") != "simulated"
         and d.get("hardwareProperties", {}).get("platform") == "iOS"
         and (not want or want in (d.get("identifier"), d.get("hardwareProperties", {}).get("udid")))]
 if real:
@@ -42,7 +43,7 @@ PY
     DEV="${PAIR%% *}"
     UDID="${PAIR##* }"
     if [ -z "$DEV" ]; then
-      echo "iPhone が見つからない。ケーブルでつないで、iPhone 側で「信頼」を押す" >&2
+      echo "iPhone が見つからない。ケーブルでつないで、iPhone 側で「信頼」を押す（Developer Mode もオンにしておく）" >&2
       exit 1
     fi
     # その iPhone を宛先にすると、チームへの登録（無料の Apple ID でも要る）まで Xcode がやる
