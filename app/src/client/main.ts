@@ -1,5 +1,7 @@
 // デバッグ台の中のスマホ（/?g=部屋&dev=番号）：覚えておく値・位置・動きをにせものにする。ほかの import より先に効かせる
 import './dev';
+// デバックの中の画面（?dbk=場面）：サーバー・覚えておく値・位置などを、にせものにする。これも、ほかの import より先に
+import './debakku/fake';
 import type { LogLine } from '../shared/logline';
 import './styles.css';
 import { bearingDeg, compassName, compassNameEn, distanceText, distanceTextEn, RunReporter } from '../shared/run';
@@ -48,6 +50,8 @@ const isHost = route === '/host';
 const isLab = route === '/lab';
 const isDebug = route === '/debug';
 const isShisaku = route === '/shisaku';
+/** デバック（名前の欄に「デバック」）：アプリの画面を一通り眺める・操作盤で分岐を切り替える */
+const isDebakku = route === '/debakku';
 /** 旗ゲームの参加者の入口（色を選ぶ・位置を許可する・待つ、だけ） */
 const isHata = route === '/hata';
 /** 名前を入れに行った人が、入ったあと戻る先（/hata…）。このタブを開いている間だけ覚える。下の道分けより前に置く（道分けの中から使う） */
@@ -101,6 +105,9 @@ if (isShisaku) {
 } else if (isLink) {
   // りんく（/link）・うらりんく（/uralink）：QR とリンクをまとめたページ。開いたときにだけ読み込む
   void import('./views/link').then((m) => m.startLinks(root, route === '/uralink'));
+} else if (isDebakku) {
+  // デバック：画面はにせのサーバーにつないで出す（本番の部屋には何も届かない）。開いたときにだけ読み込む
+  void import('./views/debakku').then((m) => m.startDebakku(root));
 } else if (isDebug) {
   // デバッグ台：PC の1画面に参加者のスマホを並べる（本番の部屋 main では開かない）
   void import('./views/debug').then((m) => m.startDebugDesk(root, gameId));
