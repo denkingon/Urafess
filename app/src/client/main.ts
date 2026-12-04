@@ -32,6 +32,7 @@ import { createInstall, type InstallScreen } from './views/install';
 import { createJoin, type EntryMode } from './views/join';
 import { createLab } from './views/lab';
 import { createMission, createPhotoLoader } from './views/mission';
+import { createCrowdLab } from './views/lab-crowd';
 import { createWish } from './views/wish';
 import { mountBackdrop } from './views/backdrop';
 import { createRunLab } from './views/lab-run';
@@ -601,6 +602,10 @@ function entryModeOf(phase: string): EntryMode | null {
 function startLab(): void {
   // 試作の棚から来たときの帰り道（ホーム画面のアプリには「戻る」が無い）
   void import('./views/shisaku').then((m) => document.body.append(m.backLink()));
+  if (params.get('k') === 'crowd') {
+    root.replaceChildren(createCrowdLab(params));
+    return;
+  }
   if (params.get('k') === 'run') {
     root.replaceChildren(createRunLab(new Sensors()));
     return;
