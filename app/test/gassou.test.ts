@@ -28,6 +28,11 @@ describe('合奏：曲', () => {
     expect(songById('yorokobi').steps).toHaveLength(32);
     expect(songById('canon').steps).toHaveLength(16);
     expect(songById('nai')).toBe(FREE);
+    // ハーフタイムショー：72拍/分で約2分
+    const show = songById('show');
+    expect(show.steps).toHaveLength(32 * 3 + 48 + 8);
+    expect((show.steps.length * 60) / show.bpm).toBeGreaterThan(120);
+    expect((show.steps.length * 60) / show.bpm).toBeLessThan(180);
   });
   it('「-」は前の音のまま', () => {
     const st = parseScore('C:ド -');
@@ -46,6 +51,9 @@ describe('合奏：曲', () => {
     expect(stepAt(s, 0, run, 3500)).toBe(4);
     expect(stepAt(s, 0, run, 1000 + 15_000)).toBe(1);
     expect(stepAt(s, 5, null, 99999)).toBe(5);
+    // ハーフタイムショーは頭へ戻らず、最後のドミソで止まる
+    const show = songById('show');
+    expect(stepAt(show, 0, { at: 0, from: 0, bpm: 72 }, 10 * 60_000)).toBe(show.steps.length - 1);
     expect(stepAt(s, -1, null, 0)).toBe(15);
   });
 });

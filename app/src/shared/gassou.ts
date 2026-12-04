@@ -58,6 +58,8 @@ export interface Song {
   /** はじめの速さ（1分の拍の数） */
   bpm: number;
   steps: Step[];
+  /** false：最後まで来たら、最後の和音のまま止まる（頭へ戻らない） */
+  loop?: boolean;
 }
 
 const CHORD: Record<string, Pc[]> = {
@@ -114,7 +116,7 @@ export const FREE: Song = {
   steps: [{ c: CHORD.Cadd9!, m: null, n: 'C' }],
 };
 
-export const SONGS: readonly Song[] = [
+export const SONGS: Song[] = [
   FREE,
   {
     id: 'canon',
@@ -165,6 +167,26 @@ export const SONGS: readonly Song[] = [
   },
 ];
 
+function songById0(id: string): Song {
+  return SONGS.find((x) => x.id === id)!;
+}
+
+/** カノン進行を、1つの和音を4拍ずつのばして（72拍/分で約3秒ずつ） */
+const CANON_SLOW = 'C:ミ - - -|G:レ - - -|Am:ド - - -|Em:シ - - -|F:ラ - - -|C:ソ - - -|F:ラ - - -|G:シ - - -';
+
+/**
+ * ハーフタイムショー用（2026-12-04 本人「合唱はハーフタイムショーでやろう」）：自動で進めるだけで、約2分で終わる。
+ * カノン進行を3回（波に乗る練習。だんだん人が増える）→ きらきら星 → 最後にドミソを8拍のばして終わる
+ */
+SONGS.splice(1, 0, {
+  id: 'show',
+  loop: false,
+  name: 'ハーフタイムショー',
+  note: 'カノン進行3回 → きらきら星 → 最後のドミソ。「自動で進める」を押すだけで約2分',
+  bpm: 72,
+  steps: [...parseScore(CANON_SLOW), ...parseScore(CANON_SLOW), ...parseScore(CANON_SLOW), ...songById0('kirakira').steps, ...parseScore('C:ド - - - - - - -')],
+});
+
 export const songById = (id: string): Song => SONGS.find((s) => s.id === id) ?? FREE;
 
 /** 自分の音が、その歩でどうなっているか。mel＝メロディ（主役）、chord＝和音、rest＝待つ */
@@ -191,6 +213,7 @@ export function stepAt(song: Song, step: number, run: Run | null, now: number): 
   if (!len) return 0;
   if (!run) return ((step % len) + len) % len;
   const beats = Math.floor(Math.max(0, now - run.at) / (60_000 / run.bpm));
+  if (song.loop === false) return Math.min(len - 1, Math.max(0, run.from + beats));
   return (((run.from + beats) % len) + len) % len;
 }
 
