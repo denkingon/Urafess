@@ -54,6 +54,8 @@ const isShisaku = route === '/shisaku';
 const isDebakku = route === '/debakku';
 /** 旗ゲームの参加者の入口（色を選ぶ・位置を許可する・待つ、だけ） */
 const isHata = route === '/hata';
+/** 合奏の参加者の入口（自分の音が1つ配られて、体を動かすと鳴る。指揮は UraDev から） */
+const isGassou = route === '/gassou';
 /** 名前を入れに行った人が、入ったあと戻る先（/hata…）。このタブを開いている間だけ覚える。下の道分けより前に置く（道分けの中から使う） */
 const NEXT_KEY = 'urafess:next';
 const isLink = route === '/link' || route === '/uralink';
@@ -109,6 +111,9 @@ if (isShisaku) {
 } else if (isHata) {
   // 旗ゲームの参加者の入口（/hata）。DEV の画面（ルール設定・始める）は通らない。LINE の中で開いたら、外のブラウザへ開き直す
   if (!(installPath() === 'line' && escapeLine())) startHata();
+} else if (isGassou) {
+  // 合奏の参加者（/gassou）。本番の部屋にはつながない。名前は打たせない（入れてあればその名前、無ければ仮の名前）。開いたときにだけ読み込む
+  void import('./views/gassou').then((m) => m.mountGassou(root));
 } else if (isLink) {
   // りんく（/link）・うらりんく（/uralink）：QR とリンクをまとめたページ。開いたときにだけ読み込む
   void import('./views/link').then((m) => m.startLinks(root, route === '/uralink'));

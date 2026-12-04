@@ -149,6 +149,7 @@ import { cleanNightPlan, type NightPlan } from '../shared/night';
 import { cleanPresets, defaultPresets, fueshiPreset, FUESHI_PRESET_ID, presetDurations, PRESETS_MAX, type GameMode, type Preset } from '../shared/preset';
 import type { ProbeHub } from './probe';
 import type { HataRoom } from './hata';
+import type { GassouRoom } from './gassou';
 import { hostKeyCandidates, isHQName } from '../shared/hostkey';
 
 /** 本部の「ログ」の窓へ一度に返す行の上限 */
@@ -160,6 +161,8 @@ export interface Env {
   PROBE: DurableObjectNamespace<ProbeHub>;
   /** 旗（最小版）の部屋。試作の棚の「旗」だけが使う */
   HATA: DurableObjectNamespace<HataRoom>;
+  /** 合奏の部屋。UraDev の「合奏」と /gassou だけが使う */
+  GASSOU: DurableObjectNamespace<GassouRoom>;
   ASSETS: Fetcher;
   /** 前の主催者用の合言葉。もう使っていない（主催者の鍵は本部の名前だけ。shared/hostkey.ts） */
   HOST_TOKEN?: string;

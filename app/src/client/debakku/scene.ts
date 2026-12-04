@@ -1,6 +1,7 @@
 import type { Area } from '../../shared/area';
 import type { ChatMsg } from '../../shared/chat';
 import { DEFAULT_CHAT_JAIL, DEFAULT_PLACES } from '../../shared/chat';
+import type { GassouMember, GassouSnap } from '../../shared/gassou';
 import { HATA_DEFAULT, type HataMember, type HataSnap, type HataView, type Side } from '../../shared/hata';
 import { DEFAULT_LEAD_RULES } from '../../shared/lead';
 import type { GameView, GlowEntry, HostCastEntry, HostSummary, MateEntry, MeView, NoticeKind } from '../../shared/protocol';
@@ -16,7 +17,7 @@ import { DEFAULT_SHRINK_PLAN } from '../../shared/shrink';
  * 本番の部屋・名簿・記録には何も届かない（つながない）。
  */
 
-export type Screen = 'player' | 'hq' | 'host' | 'hata' | 'uradev';
+export type Screen = 'player' | 'hq' | 'host' | 'hata' | 'uradev' | 'gassou';
 export type Stage = 'lobby' | 'drum' | 'assigned' | 'escape' | 'chase' | 'game' | 'return' | 'result' | 'ended';
 
 export interface Scene {
@@ -66,6 +67,8 @@ export interface Scene {
   };
   /** UraDev：3つの軸のどれか・ゲーム本編設定の中のどのページか */
   uradev: { t: 'game' | 'common' | 'players'; page: '' | 'hata' | 'dorokei' | 'shippo' };
+  /** 合奏：はじめる前・波が来た（和音）・メロディ・待つ・指揮 */
+  gassou: { look: 'gate' | 'chord' | 'mel' | 'rest' | 'cond' };
 }
 
 export const BASE: Scene = {
@@ -89,6 +92,7 @@ export const BASE: Scene = {
   hqTab: 'auto',
   hata: { phase: 'lobby', side: 0, look: 'out', tie: false, last2: false, out: false },
   uradev: { t: 'game', page: '' },
+  gassou: { look: 'chord' },
 };
 
 /** 一部だけ書いた場面を、足りない所を BASE で埋めて返す */
@@ -96,6 +100,7 @@ export function fill(p: Partial<Scene> | null | undefined): Scene {
   const s = { ...BASE, ...(p ?? {}) } as Scene;
   s.hata = { ...BASE.hata, ...(p?.hata ?? {}) };
   s.uradev = { ...BASE.uradev, ...(p?.uradev ?? {}) };
+  s.gassou = { ...BASE.gassou, ...(p?.gassou ?? {}) };
   return s;
 }
 
@@ -190,6 +195,11 @@ export const TOUR: Stop[] = [
   { group: 'UraDev', name: 'UraDev：旗ゲームの設定', scene: { screen: 'uradev', uradev: { t: 'game', page: 'hata' } } },
   { group: 'UraDev', name: 'UraDev：共通設定', scene: { screen: 'uradev', uradev: { t: 'common', page: '' } } },
   { group: 'UraDev', name: 'UraDev：プレイヤー一覧', scene: { screen: 'uradev', uradev: { t: 'players', page: '' } } },
+  { group: '合奏', name: '合奏：参加者の入口（はじめる）', scene: { screen: 'gassou', gassou: { look: 'gate' } } },
+  { group: '合奏', name: '合奏：波が来た（和音）', scene: { screen: 'gassou', gassou: { look: 'chord' } } },
+  { group: '合奏', name: '合奏：メロディ', scene: { screen: 'gassou', gassou: { look: 'mel' } } },
+  { group: '合奏', name: '合奏：待つ', scene: { screen: 'gassou', gassou: { look: 'rest' } } },
+  { group: '合奏', name: '合奏：指揮（UraDev）', scene: { screen: 'gassou', gassou: { look: 'cond' } } },
 ];
 
 // ---------- にせの人たち ----------
@@ -527,4 +537,15 @@ export function buildHata(s: Scene, name: string, side: Side | null): HataSnap {
     run: 4,
     result: h.phase === 'result' ? { counts: foe === 1 ? [6, 4] : [4, 6], sec: 900, why: 'time' } : null,
   };
+}
+
+// ---------- 合奏 ----------
+
+/** 合奏の部屋の知らせ。きらきら星の1拍目（和音 C・メロディ ド）。自分の席で、和音・メロディ・待つを分ける */
+export function buildGassou(s: Scene, cond: boolean): GassouSnap {
+  const mySlot = s.gassou.look === 'mel' ? 0 : s.gassou.look === 'rest' ? 3 : 1;
+  const members: GassouMember[] = NAMES.slice(0, 12).map((name, i) => ({ id: `g${i}`, name, slot: i + 1, cond: false }));
+  members.unshift(cond ? { id: 'me', name: ME_NAME, slot: null, cond: true } : { id: 'me', name: ME_NAME, slot: mySlot, cond: false });
+  if (!cond) members[1] = { ...members[1]!, slot: 0 };
+  return { t: 's', song: 'kirakira', step: 0, run: null, members, you: cond ? null : mySlot };
 }
