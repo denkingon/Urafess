@@ -1,7 +1,7 @@
 import type { HataUp, Side } from '../../shared/hata';
 import type { ServerMsg } from '../../shared/protocol';
 import { SoundListener } from '../sound/listener';
-import { buildGame, buildHata, chatOf, decodeScene, glowOf, matesOf, ME_NAME, myPos, noticeOf, type Scene } from './scene';
+import { buildGame, buildGassou, buildHata, chatOf, decodeScene, glowOf, matesOf, ME_NAME, myPos, noticeOf, type Scene } from './scene';
 
 /**
  * デバック（名前の欄に「デバック」）の、画面1枚ぶんの「にせもの」。URL に ?dbk=場面 があるときだけ効く。
@@ -32,6 +32,8 @@ function install(start: Scene): void {
   /** 場面を変えた時刻（タイマーはここから進む） */
   let anchor = t0;
   document.documentElement.dataset.dbk = '1';
+  // 合奏：「はじめる」の幕は、はじめる前の場面でだけ出す（ほかの場面は、はじめたあとの画面）
+  document.documentElement.dataset.dbkGate = scene.screen === 'gassou' && scene.gassou.look === 'gate' ? '1' : '0';
 
   // ---------- 覚えておく値：このページの間だけ ----------
   const mem = (init: Record<string, string>): Storage => {
@@ -92,9 +94,9 @@ function install(start: Scene): void {
     onclose: ((ev: CloseEvent) => void) | null = null;
     onerror: ((ev: Event) => void) | null = null;
     private ls = new Map<string, Set<(ev: Event) => void>>();
-    readonly kind: 'game' | 'hata' | 'none';
+    readonly kind: 'game' | 'hata' | 'gassou' | 'none';
     constructor(readonly url: string) {
-      this.kind = url.includes('/api/hata/') ? 'hata' : url.includes('/api/game/') ? 'game' : 'none';
+      this.kind = url.includes('/api/hata/') ? 'hata' : url.includes('/api/gassou/') ? 'gassou' : url.includes('/api/game/') ? 'game' : 'none';
       setTimeout(() => {
         if (this.readyState !== 0) return;
         if (!scene.online || this.kind === 'none') {
@@ -145,7 +147,7 @@ function install(start: Scene): void {
         return;
       }
       // 返事は少しあとで（本物のサーバーと同じく、送った瞬間には届かない）
-      setTimeout(() => (this.kind === 'hata' ? hataRecv(this, m as HataUp) : gameRecv(this, m)), 15);
+      setTimeout(() => (this.kind === 'hata' ? hataRecv(this, m as HataUp) : this.kind === 'gassou' ? gassouRecv(this, m as { t?: string }) : gameRecv(this, m)), 15);
     }
     close(code = 1000): void {
       if (this.readyState >= 2) return;
@@ -212,6 +214,15 @@ function install(start: Scene): void {
     }
   }
 
+  /** 合奏：名乗ったら部屋の様子を返す。指揮のスマホには、ほかの人の動きの大きさも流す */
+  const gassouCond = new WeakMap<FakeSocket, boolean>();
+  function gassouRecv(sock: FakeSocket, m: { t?: string; cond?: boolean; a?: number }): void {
+    if (m.t === 'me') {
+      gassouCond.set(sock, m.cond === true);
+      sock.deliver(buildGassou(scene, m.cond === true));
+    } else if (m.t === 'ping') sock.deliver({ t: 'pong', a: m.a, s: now() });
+  }
+
   function hataRecv(sock: FakeSocket, m: HataUp): void {
     if (m.t === 'me') {
       hataName = m.name || hataName;
@@ -225,6 +236,7 @@ function install(start: Scene): void {
     for (const s of socks) {
       if (s.kind === 'game') s.deliver({ t: 'hb', s: now() });
       else if (s.kind === 'hata') s.deliver(buildHata(scene, hataName, hataSide));
+      else if (s.kind === 'gassou' && gassouCond.get(s)) for (let i = 0; i < 12; i++) s.deliver({ t: 'lv', id: `g${i}`, v: Math.round(Math.random() * 100) / 100 });
     }
   }, 1000);
 
@@ -331,7 +343,9 @@ function install(start: Scene): void {
     for (const s of socks) {
       if (s.kind === 'game') pushAll(s, noticeChanged);
       else if (s.kind === 'hata') s.deliver(buildHata(scene, hataName, hataSide));
+      else if (s.kind === 'gassou') s.deliver(buildGassou(scene, gassouCond.get(s) === true));
     }
+    document.documentElement.dataset.dbkGate = scene.screen === 'gassou' && scene.gassou.look === 'gate' ? '1' : '0';
     // 位置もすぐ
     for (const cb of watchers.values()) cb(fix());
   });

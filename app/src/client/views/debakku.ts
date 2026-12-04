@@ -51,7 +51,7 @@ const hata = <K extends keyof Scene['hata']>(key: K, label: string, opts: Opt<Sc
 const PL: Scene['screen'][] = ['player'];
 const GAME: Scene['screen'][] = ['player', 'hq', 'host'];
 const ROWS: Row[] = [
-  plain('screen', '画面', [['player', '参加者'], ['hq', '本部'], ['host', '管理人画面'], ['hata', '旗ゲーム'], ['uradev', 'UraDev']], ['player', 'hq', 'host', 'hata', 'uradev'], true),
+  plain('screen', '画面', [['player', '参加者'], ['hq', '本部'], ['host', '管理人画面'], ['hata', '旗ゲーム'], ['uradev', 'UraDev'], ['gassou', '合奏']], ['player', 'hq', 'host', 'hata', 'uradev', 'gassou'], true),
   plain('entry', '入室', [['in', '入っている'], ['name', '名前を入れる前'], ['known', '名簿にいる']], PL, true),
   plain('stage', '段階', [['lobby', '待合室'], ['drum', 'ドラムロール'], ['assigned', '配役'], ['escape', '逃走開始まで'], ['chase', '追跡開始まで'], ['game', 'ゲーム'], ['return', '広場に戻るまで'], ['result', '結果'], ['ended', '夜の終わり']], GAME),
   plain('role', '役', [['runner', '逃走者'], ['oni', '鬼'], ['watch', '見学'], ['removed', '参加していない']], PL),
@@ -93,12 +93,22 @@ const ROWS: Row[] = [
     on: ['uradev'],
     reload: true,
   },
+  {
+    key: 'gassou.look',
+    label: '合奏の画面',
+    opts: [['gate', 'はじめる前'], ['chord', '波が来た（和音）'], ['mel', 'メロディ'], ['rest', '待つ'], ['cond', '指揮']],
+    get: (s) => s.gassou.look,
+    set: (s, v) => ({ ...s, gassou: { look: v as Scene['gassou']['look'] } }),
+    on: ['gassou'],
+    reload: true,
+  },
 ];
 
 /** 画面ごとの URL（にせのサーバーにつなぐ印 ?dbk= を付ける） */
 export function frameUrl(s: Scene): string {
-  const path = s.screen === 'player' ? '/' : s.screen === 'hq' || s.screen === 'host' ? '/host' : s.screen === 'hata' ? '/hata' : '/shisaku';
-  return `${path}?dbk=${encodeScene(s)}`;
+  const path = s.screen === 'player' ? '/' : s.screen === 'hq' || s.screen === 'host' ? '/host' : s.screen === 'hata' ? '/hata' : s.screen === 'gassou' ? (s.gassou.look === 'cond' ? '/shisaku' : '/gassou') : '/shisaku';
+  const extra = s.screen === 'gassou' && s.gassou.look === 'cond' ? 's=gassou&' : '';
+  return `${path}?${extra}dbk=${encodeScene(s)}`;
 }
 
 function mk<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
