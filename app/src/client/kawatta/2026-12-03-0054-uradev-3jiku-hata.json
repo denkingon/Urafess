@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-03T00:54+09:00",
+  "pr": 80,
+  "title": "UraDev を3つのタブに組み直した・旗ゲームが入った",
+  "items": [
+    {
+      "what": "UraDev の下が3つのタブになった：ゲーム本編設定・共通設定・プレイヤー一覧",
+      "where": ["UraDev", "下のタブ"],
+      "who": "UraDev",
+      "go": "/shisaku?t=game"
+    },
+    {
+      "what": "ゲーム本編設定に「旗ゲーム」が入った。押すと、自分の色・始める・ルール設定・偽物のテスト",
+      "where": ["UraDev", "ゲーム本編設定", "旗ゲーム"],
+      "who": "UraDev",
+      "go": "/shisaku?s=hata",
+      "spot": "[data-page-go=\"hata\"]"
+    },
+    {
+      "what": "遊ぶ範囲・牢屋・範囲の縮小と、チャットの設定が、本部から共通設定へ移った",
+      "where": ["UraDev", "共通設定", "マップ・チャット"],
+      "who": "UraDev",
+      "go": "/shisaku?t=common",
+      "spot": "[data-tab-go=\"common\"]"
+    },
+    {
+      "what": "プレイヤー一覧のタブ：色ごとの人数と、1人1行（色・名前・位置の誤差）",
+      "where": ["UraDev", "プレイヤー一覧"],
+      "who": "UraDev",
+      "go": "/shisaku?t=players",
+      "spot": "[data-tab-go=\"players\"]"
+    },
+    {
+      "what": "本部の「地図」「デッキ」からマップ・チャットの設定が消え、共通設定への行き先だけが残った",
+      "where": ["本部", "地図・デッキ"],
+      "who": "本部",
+      "go": "/host"
+    }
+  ]
+}

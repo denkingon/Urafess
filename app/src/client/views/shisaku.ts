@@ -1,5 +1,6 @@
 import { TRIALS, TRIAL_ROOM, readOn, screens, setTrial, switches, type Trial } from '../shisaku';
 import { esc } from '../ui';
+import { kawattaHistory } from './kawatta';
 import './shisaku.css';
 
 /**
@@ -142,7 +143,7 @@ function commonTop(hostSettings?: HostSettings): { el: HTMLElement; open(): void
   };
 }
 
-/** 共通設定の下：ほかのスイッチ・単体で開く画面・この版 */
+/** 共通設定の下：ほかのスイッチ・単体で開く画面・このバージョン・変わったこと */
 function commonBottom(): HTMLElement {
   return panel(() => {
     const on = new Set(readOn());
@@ -154,10 +155,14 @@ function commonBottom(): HTMLElement {
         <div class="sk-h"><h2>画面<small>単体で開く</small></h2><span class="sk-count">${sc.length}</span></div>
         ${sc.length ? sc.map((t) => row(t, false)).join('') : '<p class="sk-empty">まだ無い</p>'}
       </section>
-      <section>
-        <div class="sk-h"><h2>この版</h2></div>
-        <div class="sk-ver"><span><b>${esc(buildStamp())}</b></span><button type="button" data-a="update">新しい版を取りに行く</button></div>
+      <section data-k="version">
+        <div class="sk-h"><h2>このバージョン<small>いつ作ったか</small></h2></div>
+        <div class="sk-ver"><span><b>${esc(buildStamp())}</b></span><button type="button" data-a="update">新しいバージョンを取りに行く</button></div>
         <p class="sk-msg" data-k="msg" hidden></p>
+      </section>
+      <section>
+        <div class="sk-h"><h2>変わったこと<small>新しい順。「見る」でその場所を開く</small></h2></div>
+        ${kawattaHistory() || '<p class="sk-empty">まだ無い</p>'}
       </section>
       <a class="sk-back" href="/">アプリへ戻る${on.size ? `（スイッチ ${on.size} を入れたまま）` : ''}</a>
     `;
@@ -213,7 +218,7 @@ async function fetchLatest(msg: HTMLElement, btn: HTMLButtonElement): Promise<vo
     const src = (h: string) => /<script[^>]*type="module"[^>]*src="([^"]+)"/.exec(h)?.[1] ?? /<script[^>]*src="([^"]+)"[^>]*type="module"/.exec(h)?.[1] ?? null;
     const running = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.getAttribute('src') ?? null;
     if (src(html) === running) {
-      say('いまの版がいちばん新しい。');
+      say('いまのバージョンがいちばん新しい。');
       btn.disabled = false;
       return;
     }
@@ -223,7 +228,7 @@ async function fetchLatest(msg: HTMLElement, btn: HTMLButtonElement): Promise<vo
         names.map(async (n) => (await caches.open(n)).put('/index.html', new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }))),
       );
     }
-    say('新しい版があった。読み込み直す。');
+    say('新しいバージョンがあった。読み込み直す。');
     location.reload();
   } catch {
     say('つながらない。電波のある所でもう一度。');
