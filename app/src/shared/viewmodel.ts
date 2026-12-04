@@ -465,6 +465,18 @@ function bigClock(game: GameView, serverNow: number): string {
   return pos.kind === 'done' ? '0:00' : formatClock(pos.remainingMs);
 }
 
+/**
+ * 始める前の不備（本部）：まだ決まっていない場所の名前。待合室と配役済みの間だけ見る（試合が始まると変えられない）。
+ * 古いサーバー（area・jail が来ない）では何も言わない
+ */
+export function placesMissing(game: GameView): string[] {
+  if (game.stage !== 'lobby' && game.stage !== 'assigned') return [];
+  const out: string[] = [];
+  if (game.area === null) out.push('遊ぶ範囲');
+  if (game.jail === null) out.push('牢屋');
+  return out;
+}
+
 /** 主催者画面の上に出す、今の段階の名前と残り時間 */
 export function hostStatus(game: GameView, serverNow: number): { title: string; big: string; next: string } {
   switch (game.stage) {

@@ -79,6 +79,9 @@
 .hq-strip[hidden] { display: none; }
 .hq-strip > span { flex: 1 1 0; min-width: 0; font-weight: 700; line-height: 20px; }
 .hq-strip button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 6px; font-size: 16px; }
+/* 始める前の不備（遊ぶ範囲・牢屋がまだ）：字は朱。押すものは決める場所へ行くリンク */
+.hq-strip > span.is-bad { color: var(--shu); }
+.hq-strip .hq-strip-go { flex: none; min-height: 44px; padding: 0 14px; border-radius: 6px; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; background: var(--tsuki); color: var(--yami); text-decoration: none; }
 .hq-badge { flex: none; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; background: var(--tsuki); color: var(--yami); display: inline-flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; }
 .hq .reject { flex: none; margin: 10px 16px 0; font-size: 16px; }
 
@@ -236,3 +239,5 @@
 .hq .hq-moved b { font-size: 16px; font-weight: 900; }
 .hq .hq-moved span { grid-column: 1; font-size: 16px; opacity: .75; }
 .hq .hq-moved i { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-size: 20px; opacity: .75; }
+.hq .hq-moved.is-bad { border-color: var(--shu); }
+.hq .hq-moved.is-bad span { color: var(--shu); opacity: 1; }

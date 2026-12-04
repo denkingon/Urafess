@@ -3,7 +3,7 @@ import { AREA_OUT_CONFIRM_MS, AREA_OUT_MARGIN_M, isFarOutside } from '../../shar
 import { zoneAt } from '../../shared/shrink';
 import { HOLD_MIN_MS, MATES_SEND_EVERY_MS, MATES_STALE_MS, PHASES, RESCUE_IMMUNE_MS, RUN_STALE_MS, RUN_STOP_MS } from '../../shared/rules';
 import { formatClock, isDone, positionAt } from '../../shared/schedule';
-import { glowPhase, hostStatus } from '../../shared/viewmodel';
+import { glowPhase, hostStatus, placesMissing } from '../../shared/viewmodel';
 import { chatText } from '../../shared/chat';
 import type { Sensors } from '../sense';
 import { setFramePad } from './overview';
@@ -119,14 +119,17 @@ export function createHQ(actions: HostActions, sensors?: Sensors, onLeave?: () =
   // 遊ぶ範囲・牢屋・範囲の縮小と、チャットの制約・場所の名前は、DEV の画面の「共通設定」へ移した（2026-12-01 本人の指定）。
   // ここには行き先だけ置く。部品は根っこの下に残して隠す（前のしくみが部品を探すので、消さない）。管理人画面には前のまま残っている
   const g = new URLSearchParams(location.search).get('g');
+  const commonHref = `/shisaku?t=common${g && g !== 'main' ? `&g=${encodeURIComponent(g)}` : ''}`;
+  const MOVED_NOTE = 'DEV の画面の「共通設定」で変える';
   const moved = (what: string) => {
-    const a = make('a', 'hq-moved', `<b>${what}</b><span>DEV の画面の「共通設定」で変える</span><i aria-hidden="true">→</i>`);
-    a.href = `/shisaku?t=common${g && g !== 'main' ? `&g=${encodeURIComponent(g)}` : ''}`;
+    const a = make('a', 'hq-moved', `<b>${what}</b><span>${MOVED_NOTE}</span><i aria-hidden="true">→</i>`);
+    a.href = commonHref;
     return a;
   };
+  const placeLink = moved('遊ぶ範囲・牢屋・範囲の縮小');
   hide('[data-k="area"]');
   hide('[data-k="chatSet"]');
-  panel.map.append(old('[data-k="glow"]'), moved('遊ぶ範囲・牢屋・範囲の縮小'));
+  panel.map.append(old('[data-k="glow"]'), placeLink);
   panel.people.append(old('[data-k="asklist"]'), lobbyNote, rolesBox, old('[data-k="cap"]'), old('[data-k="duplist"]'), old('[data-k="names"]'));
   panel.mission.append(old('[data-k="missionPhoto"]'));
   // チャット：流れと送る欄は「話」、制約と場所の名前はデッキの札
@@ -464,6 +467,13 @@ export function createHQ(actions: HostActions, sensors?: Sensors, onLeave?: () =
       const onMap = (input.mates?.people ?? []).filter((m) => serverNow - m.at <= MATES_STALE_MS);
       const outside = areaPts && glowPhase(game, serverNow) === 'live' ? onMap.filter((m) => isFarOutside(areaPts, m)) : [];
       if (outside.length) items.push(`<span>範囲の外：${esc(outside.map((m) => m.name).join('・'))}</span><button type="button" data-go="map">地図</button>`);
+      // 始める前の不備：遊ぶ範囲・牢屋がまだ（朱。押すと決める場所＝共通設定へ）
+      const noPlace = placesMissing(game);
+      if (noPlace.length) items.push(`<span class="is-bad">${noPlace.join('と')}がまだ</span><a class="hq-strip-go" href="${esc(commonHref)}">決める</a>`);
+      once('noPlace', noPlace.join(), () => {
+        placeLink.classList.toggle('is-bad', noPlace.length > 0);
+        (placeLink.querySelector('span') as HTMLElement).textContent = noPlace.length ? `${noPlace.join('と')}がまだ決まっていない。「共通設定」で決める` : MOVED_NOTE;
+      });
       const badNames = (host.names ?? []).filter((n) => n.hit);
       if (badNames.length) items.push(`<span>気になる名前：${esc(badNames.map((n) => n.name).join('・'))}</span><button type="button" data-go="people">人</button>`);
       if (host.dupNames.length) items.push(`<span>同じ名前：${esc(host.dupNames.map((d) => d.name).join('・'))}</span><button type="button" data-go="people">人</button>`);
@@ -481,7 +491,7 @@ export function createHQ(actions: HostActions, sensors?: Sensors, onLeave?: () =
       badge('mission', pending.length);
       badge('chat', asks.length);
       badge('people', (host.reclaims ?? []).length + host.dupNames.length + badNames.length);
-      badge('map', outside.length);
+      badge('map', outside.length + (noPlace.length ? 1 : 0));
 
       // 配役済み：役ごとの名前（捕獲と牢屋の一覧は、試合が始まってから出る）
       const showRoles = game.stage === 'assigned' && !!cap;

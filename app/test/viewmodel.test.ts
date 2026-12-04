@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameView, HostSummary, MeView } from '../src/shared/protocol';
 import { START_LEAD_MS } from '../src/shared/rules';
 import { pauseTimer, startTimer } from '../src/shared/schedule';
-import { FAREWELL, hostStatus, participantView, BOOT_QUIET_MS, bootQuiet, wishCaption, wishNote, wishPreview, wishView } from '../src/shared/viewmodel';
+import { FAREWELL, hostStatus, participantView, placesMissing, BOOT_QUIET_MS, bootQuiet, wishCaption, wishNote, wishPreview, wishView } from '../src/shared/viewmodel';
 
 const D = [20_000, 60_000, 300_000, 120_000];
 
@@ -355,5 +355,21 @@ describe('配役のドラムロール（drum）', () => {
     expect(participantView(reveal('now', null), oni, 0, true).role).toBe('鬼');
     expect(participantView(game({}), oni, 0, true).role).toBe('鬼');
     expect(participantView(reveal('tap', null), { ...oni, role: null, assignId: 0 }, 0, true).drum).toBeUndefined();
+  });
+});
+
+describe('始める前の不備（本部）：遊ぶ範囲・牢屋がまだ', () => {
+  const sq = { pts: [[35.388, 139.427], [35.388, 139.428], [35.389, 139.428]] as [number, number][], at: 0 };
+  it('待合室と配役済みの間、決まっていない場所の名前を返す', () => {
+    expect(placesMissing(game({ stage: 'lobby', area: null, jail: null }))).toEqual(['遊ぶ範囲', '牢屋']);
+    expect(placesMissing(game({ stage: 'assigned', area: sq, jail: null }))).toEqual(['牢屋']);
+    expect(placesMissing(game({ stage: 'lobby', area: sq, jail: sq }))).toEqual([]);
+  });
+  it('試合が始まったあとは言わない（もう変えられない）', () => {
+    expect(placesMissing(game({ stage: 'timer', area: null, jail: null }))).toEqual([]);
+    expect(placesMissing(game({ stage: 'result', area: null, jail: null }))).toEqual([]);
+  });
+  it('古いサーバー（area・jail が来ない）では言わない', () => {
+    expect(placesMissing(game({ stage: 'lobby' }))).toEqual([]);
   });
 });
