@@ -60,6 +60,14 @@ export const TRIALS: readonly Trial[] = [
     since: '11/26',
     load: () => import('./views/trial-exposed'),
   },
+  {
+    id: 'gassou',
+    kind: 'screen',
+    name: '合奏',
+    what: 'ひとり1音。体を揺らす・回ると自分の音がふくらみ、みんなで和音になる。ここは指揮（曲を選ぶ・進める）。偽の30人で、ひとりでも鳴らせる',
+    since: '12/4',
+    load: () => import('./views/gassou').then((m) => ({ mount: (root: HTMLElement) => m.mountGassou(root, { conductor: true }) })),
+  },
   { id: 'lab-sound', kind: 'screen', name: '音の試し', what: '2台で「鳴らす」「聞く」。超音波が届いているかの針', since: '11/6', href: '/lab' },
   { id: 'lab-run', kind: 'screen', name: '走りの試し', what: '走りの判定の数字を、このスマホの動きで見る', since: '11/7', href: '/lab?k=run' },
 ];
