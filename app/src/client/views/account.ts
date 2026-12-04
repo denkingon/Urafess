@@ -1,6 +1,6 @@
 import { isHQName } from '../../shared/hostkey';
 import { linkDoor } from '../link';
-import { goToProbe, isDevName, isTestName } from '../shisaku';
+import { DEBAKKU_PATH, goToProbe, isDebakkuName, isDevName, isTestName } from '../shisaku';
 import { HANDOFF_TTL_MS, type AccountError, type AccountView } from '../../shared/account';
 import type { Identity } from '../core/game-client';
 import { esc, glyph, say, sent, setHTML } from '../ui';
@@ -245,6 +245,11 @@ export function createAccount(deps: AccountDeps): AccountScreen {
     // 名前「UraDev」は試作の棚への合言葉：名前は変えずに棚を開く
     if (isDevName(name)) {
       location.assign('/shisaku');
+      return;
+    }
+    // 名前「デバック」は、アプリの画面を一通り眺める所への合言葉：名前は変えずに開く
+    if (isDebakkuName(name)) {
+      location.assign(DEBAKKU_PATH);
       return;
     }
     // 名前「りんく」「うらりんく」は QR とリンクのページへの合言葉：名前は変えずにページを開く
