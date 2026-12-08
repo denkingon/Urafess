@@ -6,7 +6,7 @@
 <title>Urafess</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Dela+Gothic+One&family=DotGothic16&family=Reggae+One&family=Rampart+One&family=Yuji+Syuku&family=Kaisei+Decol:wght@700&family=Stick&family=Zen+Kurenaido&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Dela+Gothic+One&family=DotGothic16&family=Reggae+One&family=Rampart+One&family=Yuji+Syuku&family=Kaisei+Decol:wght@700&family=Stick&family=Zen+Kurenaido&family=Economica:wght@700&family=Sofia+Sans:wght@800&family=Shrikhand&family=Bodoni+Moda:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE  夜の告知。本人の言葉だけ。足さない。
    IDEA   夜のキャンパスに貼られた一枚の看板
@@ -18,7 +18,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--yami);color:var(--tsuki);font:17px/1.9 "BIZ UDPGothic",sans-serif;overflow-x:clip}
 main{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:1fr auto;padding:clamp(28px,5vw,72px) max(6vw,20px);gap:clamp(28px,5vw,56px)}
-h1{margin:0;align-self:center;font-size:clamp(48px,15vw,240px);line-height:1;font-weight:700;letter-spacing:-.01em;white-space:nowrap;text-align:center}
+h1{font-synthesis:none;margin:0;align-self:center;font-size:clamp(48px,15vw,240px);line-height:1;font-weight:700;letter-spacing:-.01em;white-space:nowrap;text-align:center}
 h1 .bolt{font-size:.38em;vertical-align:.55em}
 .words{max-width:36em}
 .lead{margin:0 0 .9em;font-size:clamp(20px,3.2vw,28px);line-height:1.5;font-weight:700;text-wrap:balance}
@@ -199,7 +199,13 @@ main{isolation:isolate}
   // 動きを減らす設定の端末では背景の動画を止めて一枚絵にする
   const bgv = document.querySelector('.bg video');
   if (bgv && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { bgv.removeAttribute('autoplay'); bgv.pause(); }
-  FontShuffle.start("#title");
+  // 題は本人が選んだ4書体で0.1秒ごと
+  FontShuffle.start("#title", { fonts: [
+    '"Economica", sans-serif',
+    '"Sofia Sans", sans-serif',
+    '"Shrikhand", serif',
+    '"Bodoni Moda", serif'
+  ] });
   FontShuffle.start(".kw", {
     interval: 100,
     fonts: [
