@@ -269,6 +269,7 @@ LOG_JS = r"""
     var fut = !!E[k0].future;
     var born = [], moved = [], joined = [], touched = [];
     IT.forEach(function (it) {
+      if (AX && it.x !== AX) return;
       var s = it.s[k0], before = k0 > 0 ? it.s[k0 - 1] : null;
       var al = s !== null && s !== undefined, was = before !== null && before !== undefined;
       var mj = !!it.m && it.m.at === k0;
@@ -299,13 +300,14 @@ LOG_JS = r"""
     for (var dd2 = 0; dd2 <= TODAY; dd2++) { days.push({ x: X(dd2).toFixed(1) }); }
     // これから：合流したものは合流先の下に並べる。合流先ごとのまとまりを崩さずに3列へ分ける
     var kids = {};
-    IT.forEach(function (it) { if (it.m && it.plan) (kids[it.m.into] = kids[it.m.into] || []).push(it); });
+    IT.forEach(function (it) { if (it.m && it.plan && !(AX && it.x !== AX)) (kids[it.m.into] = kids[it.m.into] || []).push(it); });
     var groups = [];
     IT.forEach(function (it, i) {
       if (it.m) return;
-      var ks = kids[i] || [];
-      if (!it.plan && !ks.length) return;
-      var gr = [{ n: it.n, p: it.plan || '', col: col[it.x], pad: 0, fs: 13 }];
+      var ks = kids[i] || [], mine = !(AX && it.x !== AX);
+      if (!(mine && it.plan) && !ks.length) return;
+      // 軸をひとつ選んでいて合流先がほかの軸のときは、合流先の名前だけ薄く出して、その下に並べる
+      var gr = [{ n: it.n, p: mine ? (it.plan || '') : '', col: col[it.x], pad: 0, fs: 13 }];
       ks.forEach(function (c) { gr.push({ n: '└ ' + c.n, p: c.plan, col: col[c.x], pad: 16, fs: 12 }); });
       groups.push(gr);
     });
@@ -365,8 +367,12 @@ HEAD_JS = r"""class Component extends DCLogic {
 COLORS_JS = r"""
     var col = {
       kabe: this.props.kabe ?? '#FF8A3D', hako: this.props.hako ?? '#3FD0A0',
-      yume: this.props.yume ?? '#A98BFF', gu: this.props.gu ?? '#F2D74B', none: '#A6A8AD'
+      yume: this.props.yume ?? '#A98BFF', gu: '#A6A8AD', none: '#A6A8AD'
     };
+    // 三つの軸（12/08 本人）：ひとつを選ぶと、ほかの軸の件を薄くする。キャンバスでは名前、ウェブ版では kabe/hako/yume で来る
+    var AXK = { 'システム制約開発': 'kabe', 'ロール/ルール開発': 'hako', 'アートダイレクト': 'yume', kabe: 'kabe', hako: 'hako', yume: 'yume' };
+    var AX = AXK[this.props.axis] || '';
+    var dimOf = function (x) { return AX && x !== AX ? 0.1 : 1; };
     var cl = this.clamp01;
 """
 
@@ -457,7 +463,7 @@ B_JS = HEAD_JS + r"""  // 字を中心からの光線に沿って並べる（読
             if (f <= 0) break;
             var rp = rOf(sp), rn = rp + (rOf(sk) - rp) * f;
             o.trails.push(pt(it.a, rp));
-            o.segs.push(segOf(it.a, rp, rn, o.c, E[k2].future ? 0.55 : 0.7));
+            o.segs.push(segOf(it.a, rp, rn, o.c, (E[k2].future ? 0.55 : 0.7) * dimOf(it.x)));
             o.r = rn;
             if (f < 1) break;
           }
@@ -470,7 +476,9 @@ B_JS = HEAD_JS + r"""  // 字を中心からの光線に沿って並べる（読
         if (v > o.g) o.g = v;
       });
       o.fs = FS[it.t];
-      o.op = o.alive * (o.unknown ? 0.45 : 0.55 + 0.45 * o.g);
+      o.dm = dimOf(it.x);
+      if (o.dm < 1) o.g = 0;
+      o.op = o.alive * (o.unknown ? 0.45 : 0.55 + 0.45 * o.g) * o.dm;
       return o;
     });
     // 合流先の字の脇：同じ向きに並んで走る列。どちら側の何列目かは表で決めてある（来た側に付く）
@@ -486,13 +494,13 @@ B_JS = HEAD_JS + r"""  // 字を中心からの光線に沿って並べる（読
     IT.forEach(function (it, i) {
       var o = S[i], f = progMerge(it), P = it.m ? S[it.m.into] : null, keep = 1 - f;
       var fw = it.t === 0 ? 900 : 700, gl = glowOf(o.g);
-      o.trails.forEach(function (p) { trails.push({ x: p[0].toFixed(1), y: p[1].toFixed(1), col: o.c, op: keep.toFixed(2) }); });
+      o.trails.forEach(function (p) { trails.push({ x: p[0].toFixed(1), y: p[1].toFixed(1), col: o.c, op: (keep * o.dm).toFixed(2) }); });
       o.segs.forEach(function (sg) { sg.op = (parseFloat(sg.op) * keep).toFixed(2); segs.push(sg); });
       var own = self.needle(it.n, it.a, o.r, o.fs, dirOf(it.a, o.r, it.n, o.fs)), tipOwn = pt(it.a, o.r);
       if (P && f > 0) {
         var nv = beside(it.m, P), sat = self.needle(it.n, P.a, P.r, FSAT, dirOf(P.a, P.r, it.n, FSAT));
         var fsx = o.fs + (FSAT - o.fs) * f;
-        var opS = P.alive * (P.unknown ? 0.42 : 0.5 + 0.45 * o.g);
+        var opS = P.alive * (P.unknown ? 0.42 : 0.5 + 0.45 * o.g) * o.dm;
         var op = o.op + (opS - o.op) * f;
         own.forEach(function (p, j) {
           var s = sat[j];
@@ -500,7 +508,7 @@ B_JS = HEAD_JS + r"""  // 字を中心からの光線に沿って並べる（読
           chars.push({ c: p.c, w: i, x: wp[0].toFixed(1), y: wp[1].toFixed(1), fs: fsx.toFixed(1), col: o.c, op: op.toFixed(3), glow: gl, fw: fw });
         });
         // 来た道：動いている間だけ、元の場所から合流先の脇の付け根まで薄く引く（合流し終えたら消える）
-        var pa = pt0(P.a, P.r), anc = W([pa[0] + nv[0], pa[1] + nv[1]]), trOp = 0.5 * Math.sin(Math.PI * f) * o.alive;
+        var pa = pt0(P.a, P.r), anc = W([pa[0] + nv[0], pa[1] + nv[1]]), trOp = 0.5 * Math.sin(Math.PI * f) * o.alive * o.dm;
         if (trOp > 0.01) tribs.push(lineOf(tipOwn, [tipOwn[0] + (anc[0] - tipOwn[0]) * f, tipOwn[1] + (anc[1] - tipOwn[1]) * f], o.c, trOp));
       } else {
         own.forEach(function (p) {
@@ -508,10 +516,10 @@ B_JS = HEAD_JS + r"""  // 字を中心からの光線に沿って並べる（読
           chars.push({ c: p.c, w: i, x: wq[0].toFixed(1), y: wq[1].toFixed(1), fs: o.fs, col: o.c, op: o.op.toFixed(3), glow: gl, fw: fw });
         });
       }
-      tips.push({ x: tipOwn[0].toFixed(1), y: tipOwn[1].toFixed(1), bg: o.g >= 0.5 ? '#FFFFFF' : o.c, op: (o.alive * (o.unknown ? 0.45 : 1) * keep).toFixed(3), cls: o.g >= 0.5 && keep > 0.5 ? 'now-ring' : '' });
+      tips.push({ x: tipOwn[0].toFixed(1), y: tipOwn[1].toFixed(1), bg: o.g >= 0.5 ? '#FFFFFF' : o.c, op: (o.alive * (o.unknown ? 0.45 : 1) * keep * o.dm).toFixed(3), cls: o.g >= 0.5 && keep > 0.5 ? 'now-ring' : '' });
       // 次に行きたい所を点線の○で（これから合流するものは、合流先の脇に）
       if (o.alive >= 1 && t > TODAY - 1 && t < E[NE - 1].day) {
-        var fade = Math.min(cl(t - (TODAY - 1)), 1 - prog(NE - 1));
+        var fade = Math.min(cl(t - (TODAY - 1)), 1 - prog(NE - 1)) * o.dm;
         if (it.m && E[it.m.at].future) {
           var rP = rOf(IT[it.m.into].s[NE - 1]), nv2 = beside(it.m, P), pp = pt0(P.a, rP), gq = W([pp[0] + nv2[0], pp[1] + nv2[1]]);
           ghosts.push({ x: gq[0].toFixed(1), y: gq[1].toFixed(1), col: o.c, op: (0.95 * fade).toFixed(2) });
@@ -718,7 +726,9 @@ V_JS = HEAD_JS + r"""  renderVals() {
         if (v > o.g) o.g = v;
       });
       o.h = o.alive * (HB + HS * o.sv);
-      o.op = o.alive * (o.unknown ? 0.5 : 0.62 + 0.38 * o.g);
+      o.dm = dimOf(it.x);
+      if (o.dm < 1) o.g = 0;
+      o.op = o.alive * (o.unknown ? 0.5 : 0.62 + 0.38 * o.g) * o.dm;
       return o;
     });
     // 2周目：合流したものは合流先の竿まで歩いていき、旗の下に小さい旗として下がる
@@ -730,17 +740,17 @@ V_JS = HEAD_JS + r"""  renderVals() {
         gx += (Pi.g[0] - gx) * fm; gy += (Pi.g[1] - gy) * fm;
         h += (P.h - DROP(it.m.k) - h) * fm;
         fs = 20 - 7 * fm; lh = 24 - 7 * fm; fw = fm >= 0.5 ? 700 : 900;
-        op += (P.alive * (P.unknown ? 0.45 : 0.55 + 0.38 * o.g) - op) * fm;
+        op += (P.alive * (P.unknown ? 0.45 : 0.55 + 0.38 * o.g) * o.dm - op) * fm;
       }
       var gp = proj(gx, gy, 0), tp = proj(gx, gy, h);
       var z = Math.round(gp[1]);
       o.marks.forEach(function (s0) {
         var mp = proj(gx, gy, HB + HS * s0);
-        marks.push({ x: mp[0].toFixed(1), y: mp[1].toFixed(1), col: o.c, op: keep.toFixed(2) });
+        marks.push({ x: mp[0].toFixed(1), y: mp[1].toFixed(1), col: o.c, op: (keep * o.dm).toFixed(2) });
       });
       // 次に行きたい高さ（点線の○）。これから合流するものは、合流先の竿の下がる位置に
       if (o.alive >= 1 && t > TODAY - 1 && t < E[NE - 1].day) {
-        var fade = Math.min(cl(t - (TODAY - 1)), 1 - prog(NE - 1));
+        var fade = Math.min(cl(t - (TODAY - 1)), 1 - prog(NE - 1)) * o.dm;
         if (it.m && E[it.m.at].future) {
           var sP = Pi.s[NE - 1], gq = proj(Pi.g[0], Pi.g[1], HB + HS * (sP === 'u' ? 0 : sP) - DROP(it.m.k));
           ghosts.push({ x: (gq[0] + 5).toFixed(1), y: gq[1].toFixed(1), col: o.c, op: (0.95 * fade).toFixed(2) });
@@ -753,7 +763,7 @@ V_JS = HEAD_JS + r"""  renderVals() {
         }
       }
       poles.push({ x: (gp[0] - 1).toFixed(1), y: gp[1].toFixed(1), h: (Math.max(0, h) * ce).toFixed(1), col: o.g >= 0.5 ? '#FFFFFF' : o.c, op: (op * keep).toFixed(3), z: z, dash: o.unknown ? 'dashed' : 'solid' });
-      dots.push({ x: gp[0].toFixed(1), y: gp[1].toFixed(1), w: 10, hh: Math.max(2, 10 * se).toFixed(1), col: o.c, op: (o.alive * 0.9 * keep).toFixed(3) });
+      dots.push({ x: gp[0].toFixed(1), y: gp[1].toFixed(1), w: 10, hh: Math.max(2, 10 * se).toFixed(1), col: o.c, op: (o.alive * 0.9 * keep * o.dm).toFixed(3) });
       flags.push({
         n: o.unknown ? it.n + '（段階不明）' : it.n, w: i, x: (tp[0] + 5).toFixed(1), y: tp[1].toFixed(1), col: o.c, op: op.toFixed(3), z: z + 1,
         fs: fs.toFixed(1), lh: lh.toFixed(1), fw: fw,
@@ -818,7 +828,8 @@ def build_v():
     s = swap_plans(s, '<div style="position: absolute; left: 1296px; top: 176px; width: 360px;', V_FT)
     s, nh = re.subn(r"width: 1720px; height: \d+px; overflow: hidden;", f"width: 1720px; height: {V_H}px; overflow: hidden;", s)
     assert nh == 1
-    pj = json.dumps({**{k: {"editor": "color", "default": g7.DEF[k], "section": "4軸の色"} for k in ["kabe", "hako", "yume", "gu"]},
+    pj = json.dumps({**{k: {"editor": "color", "default": g7.DEF[k], "section": "三つの軸の色"} for k in ["kabe", "hako", "yume"]},
+                     "axis": {"editor": "enum", "options": ["三つ全部", "システム制約開発", "ロール/ルール開発", "アートダイレクト"], "default": "三つ全部", "section": "三つの軸（ひとつだけ見る）"},
                      "motion": {"editor": "enum", "options": ["当日だけ動く", "日付の間を直線で"], "default": "当日だけ動く", "section": "時間"},
                      "$preview": {"width": 1720, "height": V_H}}, ensure_ascii=False)
     assert "'" not in pj

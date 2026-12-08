@@ -540,7 +540,7 @@ body{{margin:0}}
         '<sc-if value="{{isOmote}}" hint-placeholder-val="{{ true }}">'
         '<div style="position: absolute; left: 64px; top: 44px; display: flex; flex-direction: column; gap: 4px; pointer-events: none"><span style="font-size: 40px; line-height: 48px; font-weight: 900; letter-spacing: 0.02em">夜の時計</span><span style="font-size: 18px; line-height: 24px; font-weight: 700; color: #A3A3A0">表 ─ その時間帯のために準備しているもの（11/06）</span></div>'
         '<div style="position: absolute; left: 64px; top: 150px; width: 400px; display: flex; flex-direction: column; gap: 12px; pointer-events: none"><span style="font-size: 12px; line-height: 16px; color: #A3A3A0">角度＝当日の流れ（縁の名前から、渦の腕に沿って中心へ）　中心に近いほど仕上がり　中心を抜けると裏へ</span>'
-        '<span style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; line-height: 20px; font-weight: 700"><span style="color: {{kabe}}">壁突破</span><span style="color: {{hako}}">箱庭建築</span><span style="color: {{yume}}">夢・妄想・神</span><span style="color: {{gu}}">物理</span></span>'
+        '<span style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; line-height: 20px; font-weight: 700"><span style="color: {{kabe}}">システム制約開発（壁突破）</span><span style="color: {{hako}}">ロール/ルール開発（箱庭建築）</span><span style="color: {{yume}}">アートダイレクト（夢・妄想・神）</span></span>'
         '<span style="display: flex; align-items: baseline; gap: 14px; color: #ECECEA"><span style="font-size: 28px; line-height: 32px; font-weight: 900">無いと開けない</span><span style="font-size: 24px; line-height: 32px; font-weight: 700">核</span><span style="font-size: 17px; line-height: 32px; font-weight: 700">支える</span></span>'
         '<span style="font-size: 15px; line-height: 20px; font-weight: 700; color: #FFFFFF; text-shadow: 0 0 10px rgba(255,255,255,0.55), 0 0 26px rgba(255,255,255,0.22)">光る＝その日に手を入れた</span>'
         '<span style="display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; color: #ECECEA"><span style="flex: none; width: 14px; height: 14px; box-sizing: border-box; border-radius: 7px; border: 1.5px dashed #ECECEA"></span>点線の○＝これから行きたい段階</span>'
@@ -579,7 +579,8 @@ body{{margin:0}}
     o.append(band_html())
     o.append("</div>\n")
 
-    props = {k: {"editor": "color", "default": DEF[k], "section": "4軸の色"} for k in ["kabe", "hako", "yume", "gu"]}
+    props = {k: {"editor": "color", "default": DEF[k], "section": "三つの軸の色"} for k in ["kabe", "hako", "yume"]}
+    props["axis"] = {"editor": "enum", "options": ["三つ全部", "システム制約開発", "ロール/ルール開発", "アートダイレクト"], "default": "三つ全部", "section": "三つの軸（ひとつだけ見る）"}
     props["motion"] = {"editor": "enum", "options": ["当日だけ動く", "日付の間を直線で"], "default": "当日だけ動く", "section": "時間"}
     props["twist"] = {"editor": "range", "default": D.TWIST, "min": -1.2, "max": 1.2, "step": 0.05, "section": "ねじり（0 でまっすぐ）"}
     props["$preview"] = {"width": W, "height": H}
