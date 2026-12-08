@@ -17,6 +17,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import data as D  # noqa: E402
 
+if os.environ.get("CLOCK_BY") == "axes":  # 三つの軸で揃えた夜の時計（axes_mode.py）
+    import axes_mode  # noqa: E402
+    axes_mode.apply(D)
+CLOCK_FILE = getattr(D, "CLOCK_FILE", "NightClock.dc.html")
+RAY_SEC = getattr(D, "RAY_SEC", "最後の発表")
+
 
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -54,7 +60,7 @@ def relayout(order=None, rimq=None):
     nodes = []  # 角度の順：時間帯の境目・（光線）・件
     for s in D.SECTORS:
         nodes.append({"kind": "bound", "sec": s})
-        if s == "最後の発表":
+        if s == RAY_SEC:
             nodes.append({"kind": "ray"})
         mine = [it for it in items if it["sec"] == s]
         for q, it in enumerate(mine):
@@ -159,7 +165,7 @@ def relayout(order=None, rimq=None):
         else:
             ang[nd["k"]] = angs[i]
     g7.SEC, g7.ANG, g7.STAGE_RAY, g7.RIMA = sec, ang, ray, rima
-    g7.RLA = 156.0  # 裏の輪の名前（いた人・イータ・SFC・世界）の角度。裏の字がいちばん動かずに済む所（tools/ura_shifts.py の RELAX=search）
+    g7.RLA = getattr(D, "URA_RLA", 156.0)  # 裏の輪の名前（いた人・イータ・SFC・世界）の角度。裏の字がいちばん動かずに済む所（tools/ura_shifts.py の RELAX=search）
     return total
 
 
@@ -647,7 +653,7 @@ def build_b():
     g7.JS = B_JS
     g7.js_data = b_data
     g7.build()  # 枠・裏・帯は前と同じものを作る
-    p = os.path.join(PROJ, "NightClock.dc.html")
+    p = os.path.join(PROJ, CLOCK_FILE)
     s = open(p, encoding="utf-8").read()
     rep = [
         ("border: 1.5px solid {{tr.col}}; transform:", "border: 1.5px solid {{tr.col}}; opacity: {{tr.op}}; transform:"),
@@ -661,7 +667,7 @@ def build_b():
         s = s.replace(a, b)
     s = swap_plans(s, '<div style="position: absolute; left: 1366px; top: 112px; width: 300px;', B_FT)
     open(p, "w", encoding="utf-8").write(s)
-    print("NightClock.dc.html", len(s))
+    print(CLOCK_FILE, len(s))
 
 
 # ===================== V =====================
@@ -855,8 +861,9 @@ if __name__ == "__main__":
     print("merges:", {D.ITEMS[i]["k"]: m for i, m in M.items()})
     probs = [p for p in g7.check() if p.startswith("ura")]
     print("ura problems:", probs)
-    with open(os.path.join(HERE, "static_boxes.json"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(HERE, "static_boxes_axes.json" if getattr(D, "CLOCK_BY", "") == "axes" else "static_boxes.json"), "w", encoding="utf-8") as fh:
         json.dump(static_boxes(), fh, ensure_ascii=False)
     if "--build" in sys.argv:
         build_b()
-        build_v()
+        if getattr(D, "CLOCK_BY", "") != "axes":
+            build_v()

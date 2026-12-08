@@ -53,7 +53,7 @@ button{font-family:inherit}
 .axbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .axbar .lab{font-size:13px;line-height:18px;color:#A3A3A0;white-space:nowrap}
 .axbar .tb{border-left:4px solid var(--c,#34373E)}
-.axbar .tb[data-ax=""]{border-left-width:1px}
+.axbar .tb[data-ax=""],#orderbox .tb{border-left-width:1px}
 #axes{display:none;padding:20px 16px 48px}
 #axes .lead{max-width:1600px;margin:0 auto 16px;font-size:13px;line-height:20px;color:#A3A3A0}
 #axes .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1600px;margin:0 auto}
@@ -213,7 +213,10 @@ APP_JS = r"""
     if (t0 !== null) comp.state.t = t0;  // 見ていた日付のまま切りかえる
     if (twist !== null) comp.props.twist = twist;
     comp.props.axis = axis;
-    $('twbox').style.display = k === 'clock' ? '' : 'none';
+    var isClock = k === 'clock' || k === 'clockax';
+    $('twbox').style.display = isClock ? '' : 'none';
+    $('orderbox').style.display = isClock ? '' : 'none';
+    Array.prototype.forEach.call(document.querySelectorAll('#orderbox .tb'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-order') === k ? 'true' : 'false'); });
     styleEl.textContent = B.css;
     var render = function () {
       vals = comp.renderVals();
@@ -225,7 +228,7 @@ APP_JS = r"""
     comp._changed = render;
     render();
     cur = { comp: comp, insts: insts };
-    Object.keys(BOARDS).forEach(function (x) { $('tab-' + x).setAttribute('aria-selected', x === k ? 'true' : 'false'); });
+    Object.keys(BOARDS).forEach(function (x) { if (!BOARDS[x].tab) $('tab-' + x).setAttribute('aria-selected', x === (B.tab || k) ? 'true' : 'false'); });
     // 細い画面（スマホ）は、字が読める大きさで絵の真ん中から始める
     if (!started && wrap.clientWidth < 700) zoom = 0.5;
     layout();
@@ -245,25 +248,31 @@ APP_JS = r"""
   function showAxes(on) {
     document.body.classList.toggle('v-axes', on);
     $('tab-axes').setAttribute('aria-selected', on ? 'true' : 'false');
-    Object.keys(BOARDS).forEach(function (x) { $('tab-' + x).setAttribute('aria-selected', !on && x === key ? 'true' : 'false'); });
+    Object.keys(BOARDS).forEach(function (x) { if (!BOARDS[x].tab) $('tab-' + x).setAttribute('aria-selected', !on && x === (key && BOARDS[key].tab || key) ? 'true' : 'false'); });
   }
   function route() {
     var h = (location.hash || '').replace('#', '');
     if (h === 'axes') { if (!key) mount('clock'); showAxes(true); return; }
+    if (h === 'clock' || h === 'clockax') lastClock = h;
     mount(BOARDS[h] ? h : 'clock'); showAxes(false);
   }
+  var lastClock = 'clock';
   Object.keys(BOARDS).forEach(function (x) {
-    $('tab-' + x).addEventListener('click', function () { try { location.hash = x; } catch (e) {} mount(x); showAxes(false); });
+    if (BOARDS[x].tab) return;
+    $('tab-' + x).addEventListener('click', function () { var y = x === 'clock' ? lastClock : x; try { location.hash = y; } catch (e) {} mount(y); showAxes(false); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#orderbox .tb'), function (b) {
+    b.addEventListener('click', function () { var y = b.getAttribute('data-order'); lastClock = y; try { location.hash = y; } catch (e) {} mount(y); });
   });
   $('tab-axes').addEventListener('click', function () { try { location.hash = 'axes'; } catch (e) {} showAxes(true); });
   Array.prototype.forEach.call(document.querySelectorAll('#axes .go'), function (b) {
-    b.addEventListener('click', function () { setAxis(b.getAttribute('data-ax')); try { location.hash = 'clock'; } catch (e) {} mount('clock'); showAxes(false); window.scrollTo(0, 0); });
+    b.addEventListener('click', function () { setAxis(b.getAttribute('data-ax')); try { location.hash = lastClock; } catch (e) {} mount(lastClock); showAxes(false); window.scrollTo(0, 0); });
   });
   $('zin').addEventListener('click', function () { zoom = Math.min(2, (zoom === null ? fit() : zoom) * 1.25); layout(); });
   $('zout').addEventListener('click', function () { zoom = Math.max(0.2, (zoom === null ? fit() : zoom) / 1.25); layout(); });
   $('zfit').addEventListener('click', function () { zoom = null; layout(); });
   var showTw = function () { $('twl').textContent = (+$('twist').value).toFixed(2); };
-  $('twist').addEventListener('input', function (ev) { twist = parseFloat(ev.target.value) || 0; showTw(); if (cur && key === 'clock') { cur.comp.props.twist = twist; cur.comp.forceUpdate(); } });
+  $('twist').addEventListener('input', function (ev) { twist = parseFloat(ev.target.value) || 0; showTw(); if (cur && (key === 'clock' || key === 'clockax')) { cur.comp.props.twist = twist; cur.comp.forceUpdate(); } });
   showTw();
   $('bprev').addEventListener('click', function () { if (vals) vals.prev(); });
   $('bnext').addEventListener('click', function () { if (vals) vals.next(); });
@@ -342,6 +351,7 @@ def axes_html(last):
 
 def build():
     clock = read_board("NightClock.dc.html")
+    clockax = read_board("NightClockAxes.dc.html")  # 三つの軸で揃えた夜の時計（CLOCK_BY=axes python3 -I gen9.py --build で作る）
     flags = read_board("Vision.dc.html")
     # ウェブでは縦に指で送れるように：V の地面は横のドラッグだけ受ける
     assert flags["body"].count("touch-action: none") == 1
@@ -351,6 +361,7 @@ def build():
     comp = lambda name, b: f"var {name} = (function (DCLogic) {{\n{b['code']}\nreturn Component;\n}})(DCLogic);\n"
     boards_js = ("var BOARDS = {\n"
                  f"  clock: {{ tpl: 'tpl-clock', C: ClockC, h: {clock['h']}, css: {json.dumps(clock['css'], ensure_ascii=False)} }},\n"
+                 f"  clockax: {{ tpl: 'tpl-clockax', C: ClockAxC, h: {clockax['h']}, css: {json.dumps(clockax['css'], ensure_ascii=False)}, tab: 'clock' }},\n"
                  f"  flags: {{ tpl: 'tpl-flags', C: FlagsC, h: {flags['h']}, css: {json.dumps(flags['css'], ensure_ascii=False)} }}\n"
                  "};\n")
     axbar = '<button type="button" class="tb" data-ax="" aria-pressed="true">三つ全部</button>' + "".join(
@@ -376,6 +387,7 @@ def build():
 </div>
 <div class="axbar" role="group" aria-label="軸をひとつだけ見る"><span class="lab">軸</span>{axbar}</div>
 <span class="upd">{last} 更新</span>
+<div class="axbar" id="orderbox" role="group" aria-label="夜の時計の並べ方"><span class="lab">並べ方</span><button type="button" class="tb" data-order="clock" aria-pressed="true">当日の流れ</button><button type="button" class="tb" data-order="clockax" aria-pressed="false">三つの軸</button></div>
 <label class="tw" id="twbox">ねじり<input id="twist" type="range" min="-1.2" max="1.2" step="0.05" value="{D.TWIST}"><span class="zl" id="twl"></span></label>
 <div class="zoom">
 <button type="button" class="tb" id="zout" aria-label="小さく">−</button>
@@ -395,10 +407,12 @@ def build():
 <input id="brange" type="range" min="0" max="{D.END}" step="0.05" value="{D.TODAY}">
 </div>
 <template id="tpl-clock">{clock['body']}</template>
+<template id="tpl-clockax">{clockax['body']}</template>
 <template id="tpl-flags">{flags['body']}</template>
 <script>
 {RUNTIME_JS}
 {comp('ClockC', clock)}
+{comp('ClockAxC', clockax)}
 {comp('FlagsC', flags)}
 {boards_js}
 {APP_JS}

@@ -23,8 +23,9 @@ function ov(a, b, pad) {
 function bad(obj) { const s = JSON.stringify(obj); return /NaN|undefined|Infinity/.test(s); }
 
 // ---------- B' ----------
-const B = load(__dirname + '/project/NightClock.dc.html');
-const statics = JSON.parse(fs.readFileSync(__dirname + '/static_boxes.json', 'utf8'));
+const AXM = process.env.CLOCK_BY === 'axes';  // 三つの軸で揃えた夜の時計を確かめる
+const B = load(__dirname + (AXM ? '/project/NightClockAxes.dc.html' : '/project/NightClock.dc.html'));
+const statics = JSON.parse(fs.readFileSync(__dirname + (AXM ? '/static_boxes_axes.json' : '/static_boxes.json'), 'utf8'));
 const cb = new B.Component();
 const D = cb.data();
 const names = D.items.map((it) => it.n);

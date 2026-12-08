@@ -15,6 +15,13 @@ Urafess の進捗と「いま何をやっているか」を見失わないため
 
 どちらも `data.py`（1つの表）から作る。片方だけ直さない。
 
+### 三つの軸（12/08 本人）
+
+- 件の色（`x`）は三つ：システム制約開発（kabe）／ロール/ルール開発（hako）／アートダイレクト（yume）。本人の言葉は `data.py` の `AXES`
+- 夜の時計には並べ方が2つある：いつもの「当日の流れ」（`project/NightClock.dc.html`）と、角度を三つの軸で分けた「三つの軸」（`project/NightClockAxes.dc.html`。軸の中は当日の流れの順）。後者は `CLOCK_BY=axes python3 -I -B gen9.py --build` で作る。置きかえは `axes_mode.py`（裏の字の軸・ずらし・輪の名前の角度もここ）
+- 確かめは `CLOCK_BY=axes node test_merge.js`。裏の字が重なったら `CLOCK_BY=axes RELAX=search python3 -I -B tools/ura_shifts.py` の値を `axes_mode.py` に写す
+- ウェブ版：上の「並べ方」で切りかえ、「軸」でひとつだけ濃く、タブ「三つの軸で並べる」で軸ごとの一覧
+
 ### ねじり（B'、11/14 本人の案「銀河みたいに中心にいくにつれてねじる」）
 
 - 中心へ行くほど角度を回す：`角度 += K × ln(650 / 半径)`（縁で 0、半径 30 より内側は止める）。どの半径でも同じ傾きの渦（対数らせん）なので、字の列どうしの間隔の比は変わらない
@@ -58,14 +65,14 @@ Urafess の進捗と「いま何をやっているか」を見失わないため
 
 1. プロジェクトの資料（`claude/urafess-*.md`）と最近の会話から、生まれた・進んだ・合流した・手を入れたを拾う
 2. `data.py` を直す。日付を足すときは EVENTS に1行、全部の件の `s` に1つ、`TODAY`・`END`、`now`・`merge` の番号のずれ
-3. 作る：`python3 -I gen9.py --build && python3 -I gen_web.py`
+3. 作る：`python3 -I gen9.py --build && CLOCK_BY=axes python3 -I gen9.py --build && python3 -I gen_web.py`
 4. 確かめる：
    - `node test_merge.js` … 壊れた値なし。重なりは、生まれる瞬間に縁の字をかすめるもの・合流の途中ですれ違うものだけ（何百回も続く重なりは直す：名前の長さ、gen9.py の `relayout()` の `PAD`・`MERGED`）
    - gen9.py の出力の `ura problems: []`。空でなければ `python3 -I tools/ura_shifts.py` の値を URA_* の `shift` に写す。それでも残るときは `RELAX=search python3 -I tools/ura_shifts.py`（出た `shift` と RLA を `data.py`・`gen9.py` の `g7.RLA` に写す）。「いた人」の輪はほぼ満杯なので、裏に字を足す前に長さを見る
    - `node tools/check_v.js` … 何日も続く重なりは `node tools/place_v.js 名前` で `g` を探す
    - `mkdir -p /tmp/webshots && node tools/webtest.mjs` … `errors []`
 5. 公開する（Claude の artifact の道具で、どちらも `publish_files`・`mode: patch`）：
-   - キャンバス（slug `6ca01268-899e-4246-8fb7-3e8f01ae1faa`）：`project/NightClock.dc.html` と `project/Vision.dc.html`
+   - キャンバス（slug `6ca01268-899e-4246-8fb7-3e8f01ae1faa`）：`project/NightClock.dc.html`・`project/NightClockAxes.dc.html`・`project/Vision.dc.html`
    - ウェブ版（slug `2f564cb7-515f-4cf5-acc2-7ccb98f51b3f`）：`web/index.html` を `index.html` として
 6. `claude/urafess-progress.md` を同じ中身に直す
 

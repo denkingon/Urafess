@@ -58,7 +58,9 @@ for s in D.SECTORS:
     a0, a1 = SEC[s]
     for i, it in enumerate(ids):
         ANG[it["k"]] = a0 + (a1 - a0) * (i + 0.5) / len(ids)
-STAGE_RAY = SEC["最後の発表"][0]
+STAGE_RAY = SEC[getattr(D, "RAY_SEC", "最後の発表")][0]
+AXES_MODE = getattr(D, "CLOCK_BY", "") == "axes"
+RIM_COL = {a["name"]: DEF[a["k"]] for a in D.AXES} if AXES_MODE else {}
 RIMA = {s: (SEC[s][0] + SEC[s][1]) / 2 for s in D.SECTORS}  # 縁の名前の角度（gen9 の relayout() が置き直す）
 
 
@@ -485,7 +487,7 @@ body{{margin:0}}
         return "".join(g)
 
     def rim(front):
-        return "".join(arc(s, RIMA[s] if front else back(RIMA[s]), RIM, 20, "#8A8D93", 700) + "\n" for s in D.SECTORS)
+        return "".join(arc(s, RIMA[s] if front else back(RIMA[s]), RIM, 20, RIM_COL.get(s, "#8A8D93"), 700) + "\n" for s in D.SECTORS)
 
     seg_tpl = '<span style="position: absolute; left: 0px; top: 0px; width: {{%s.len}}px; height: 0px; border-top: 1.5px dashed {{%s.col}}; opacity: {{%s.op}}; transform-origin: 0 0; transform: translate({{%s.x}}px, {{%s.y}}px) rotate({{%s.rot}}deg); pointer-events: none"></span>'
 
@@ -595,9 +597,18 @@ body{{margin:0}}
 </html>
 """)
     html = "".join(o)
-    with open(os.path.join(PROJ, "NightClock.dc.html"), "w", encoding="utf-8") as fh:
+    fname = getattr(D, "CLOCK_FILE", "NightClock.dc.html")
+    if AXES_MODE:  # 三つの軸で揃えた並び：凡例の「角度＝」を言いかえる
+        for a, b in [("角度＝当日の流れ（縁の名前から、渦の腕に沿って中心へ）", "角度＝三つの軸（縁の名前から、渦の腕に沿って中心へ）。軸の中は当日の流れの順"),
+                     ("うっすら反転した字＝その時間帯の真裏にあるもの", "うっすら反転した字＝その軸の真裏にあるもの"),
+                     ("角度＝表と同じ時間帯（裏から見るので逆回り）", "角度＝表と同じ軸（裏から見るので逆回り）"),
+                     ("裏 ─ その時間帯が残していくもの", "裏 ─ その軸が残していくもの"),
+                     ("表 ─ その時間帯のために準備しているもの", "表 ─ 三つの軸ごとに準備しているもの")]:
+            assert html.count(a) == 1, a
+            html = html.replace(a, b)
+    with open(os.path.join(PROJ, fname), "w", encoding="utf-8") as fh:
         fh.write(html)
-    print("NightClock.dc.html", len(html))
+    print(fname, len(html))
 
 
 if __name__ == "__main__":
