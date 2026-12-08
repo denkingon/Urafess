@@ -585,6 +585,7 @@ body{{margin:0}}
     props["axis"] = {"editor": "enum", "options": ["三つ全部", "システム制約開発", "ロール/ルール開発", "アートダイレクト"], "default": "三つ全部", "section": "三つの軸（ひとつだけ見る）"}
     props["motion"] = {"editor": "enum", "options": ["当日だけ動く", "日付の間を直線で"], "default": "当日だけ動く", "section": "時間"}
     props["twist"] = {"editor": "range", "default": D.TWIST, "min": -1.2, "max": 1.2, "step": 0.05, "section": "ねじり（0 でまっすぐ）"}
+    props["detail"] = {"editor": "enum", "options": ["寄り（全部）", "中", "引き"], "default": "寄り（全部）", "section": "細かさ（引き＝短い名前と核だけ）"}
     props["$preview"] = {"width": W, "height": H}
     pj = json.dumps(props, ensure_ascii=False)
     assert "'" not in pj

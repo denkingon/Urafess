@@ -379,6 +379,9 @@ COLORS_JS = r"""
     var AXK = { 'システム制約開発': 'kabe', 'ロール/ルール開発': 'hako', 'アートダイレクト': 'yume', kabe: 'kabe', hako: 'hako', yume: 'yume' };
     var AX = AXK[this.props.axis] || '';
     var dimOf = function (x) { return AX && x !== AX ? 0.1 : 1; };
+    // 細かさ（12/08 本人「ズームしたら細かく出てくるように」）：0 引き＝短い名前・核だけ／1 中＝名前を全部／2 寄り＝全部。ウェブ版はズームで決まる
+    var LVK = { '引き': 0, '中': 1, '寄り（全部）': 2 }, LV = LVK[this.props.detail];
+    if (LV === undefined) { LV = parseInt(this.props.detail, 10); if (isNaN(LV)) LV = 2; }
     var cl = this.clamp01;
 """
 
@@ -502,9 +505,10 @@ B_JS = HEAD_JS + r"""  // 字を中心からの光線に沿って並べる（読
       var fw = it.t === 0 ? 900 : 700, gl = glowOf(o.g);
       o.trails.forEach(function (p) { trails.push({ x: p[0].toFixed(1), y: p[1].toFixed(1), col: o.c, op: (keep * o.dm).toFixed(2) }); });
       o.segs.forEach(function (sg) { sg.op = (parseFloat(sg.op) * keep).toFixed(2); segs.push(sg); });
-      var own = self.needle(it.n, it.a, o.r, o.fs, dirOf(it.a, o.r, it.n, o.fs)), tipOwn = pt(it.a, o.r);
+      var nm = LV === 0 && it.sn ? it.sn : it.n, hideNm = LV === 0 && (it.t === 2 || (!!P && f >= 1));
+      var own = hideNm ? [] : self.needle(nm, it.a, o.r, o.fs, dirOf(it.a, o.r, nm, o.fs)), tipOwn = pt(it.a, o.r);
       if (P && f > 0) {
-        var nv = beside(it.m, P), sat = self.needle(it.n, P.a, P.r, FSAT, dirOf(P.a, P.r, it.n, FSAT));
+        var nv = beside(it.m, P), sat = self.needle(nm, P.a, P.r, FSAT, dirOf(P.a, P.r, nm, FSAT));
         var fsx = o.fs + (FSAT - o.fs) * f;
         var opS = P.alive * (P.unknown ? 0.42 : 0.5 + 0.45 * o.g) * o.dm;
         var op = o.op + (opS - o.op) * f;
@@ -602,7 +606,7 @@ B_JS = HEAD_JS + r"""  // 字を中心からの光線に沿って並べる（読
 def b_data():
     items = []
     for i, it in enumerate(D.ITEMS):
-        d = {"n": it["n"], "a": round(g7.ANG[it["k"]], 2), "t": it["t"], "x": it["x"], "s": it["s"], "now": it["now"], "plan": it.get("plan")}
+        d = {"n": it["n"], "sn": D.SHORT.get(it["k"]), "a": round(g7.ANG[it["k"]], 2), "t": it["t"], "x": it["x"], "s": it["s"], "now": it["now"], "plan": it.get("plan")}
         if i in M:
             d["m"] = M[i]
         items.append(d)
@@ -627,7 +631,7 @@ def plans_footer(top):
             '<span data-part="plans-end" style="display: none"></span></div>')
 
 
-PLANS_RE = re.compile(r'<div data-part="plans"[\s\S]*?<span data-part="plans-end" style="display: none"></span></div>')
+PLANS_RE = re.compile(r'<div (?:data-lod="\d" )?data-part="plans"[\s\S]*?<span data-part="plans-end" style="display: none"></span></div>')
 
 
 def swap_plans(s, old_prefix, top):
@@ -648,6 +652,50 @@ B_H, V_H = 2280, 2250  # 動きの一覧と、下の「これから」（11/15 �
 B_FT, V_FT = 1800, 1770  # 下の「これから」の上端
 
 
+# 細かさで出し分ける静かな字（ウェブ版がボードに lod0〜2 の印を付け、data-lod より細かい段では隠す）
+def lod(s, sub, n):
+    if sub.startswith("<") and sub not in s:  # 前に作ったときにもう印が付いている（V は自分のファイルを読み直して作るため）
+        tag = sub.split(" ", 1)[0]
+        assert sub.replace(tag + " ", f'{tag} data-lod="{n}" ', 1) in s, sub
+        return s
+    assert sub in s, sub
+    i = s.index(sub)
+    st = i if sub.startswith("<") else s.rindex("<", 0, i)
+    assert s[st + 1] != "/", sub  # 字の前に子の要素があるときは、開くタグから書く
+    end = s.index(">", st)
+    if "data-lod=" in s[st:end]:
+        return s
+    sp = s.index(" ", st)
+    return s[:sp] + f' data-lod="{n}"' + s[sp:]
+
+
+LOD_B = [
+    ('<span style="font-size: 17px; line-height: 25px; font-weight: 700">{{caption}}</span>', 1),
+    ("1日ずつ一直線。今日より先は", 2),
+    ('<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 8px">', 1),
+    ("中心に近いほど仕上がり　中心を抜けると裏へ", 1),
+    ("光る＝その日に手を入れた", 1),
+    ('<span style="display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 700; color: #ECECEA"><span style="flex: none; width: 14px; height: 14px; box-sizing: border-box; border-radius: 7px; border: 1.5px dashed #ECECEA"></span>点線の○＝これから行きたい段階', 1),
+    ('<span style="display: flex; flex-direction: column; gap: 1px; color: #ECECEA"><span style="font-size: 17px; line-height: 20px; font-weight: 700">大きい流れ', 1),
+    ("真裏にあるもの", 2),
+    ("最初の回は多くても50人ほど", 2),
+    ("transform: scaleX(-1); opacity: 0.16; pointer-events: none", 2),
+    ("transform: scaleX(-1); opacity: 0.13; pointer-events: none", 2),
+    ("中心から外へ＝届いた範囲", 1),
+    ("うっすら反転した字＝表で準備しているもの", 2),
+    ("中心（本番の夜）と縁（世界＝次の妄想）は", 2),
+    ('<div data-part="plans"', 2),
+]
+LOD_V = [
+    ('<span style="font-size: 17px; line-height: 25px; font-weight: 700">{{caption}}</span>', 1),
+    ("1日ずつ一直線。今日より先は", 2),
+    ('<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 8px">', 1),
+    ("旗の高さ＝どこまで形になったか", 1),
+    ("{{gr.small}}", 1),
+    ('<div data-part="plans"', 2),
+]
+
+
 def build_b():
     g7.H = B_H
     g7.JS = B_JS
@@ -666,6 +714,8 @@ def build_b():
         assert s.count(a) == 1, a[:60]
         s = s.replace(a, b)
     s = swap_plans(s, '<div style="position: absolute; left: 1366px; top: 112px; width: 300px;', B_FT)
+    for sub, n in LOD_B:
+        s = lod(s, sub, n)
     open(p, "w", encoding="utf-8").write(s)
     print(CLOCK_FILE, len(s))
 
@@ -771,7 +821,7 @@ V_JS = HEAD_JS + r"""  renderVals() {
       poles.push({ x: (gp[0] - 1).toFixed(1), y: gp[1].toFixed(1), h: (Math.max(0, h) * ce).toFixed(1), col: o.g >= 0.5 ? '#FFFFFF' : o.c, op: (op * keep).toFixed(3), z: z, dash: o.unknown ? 'dashed' : 'solid' });
       dots.push({ x: gp[0].toFixed(1), y: gp[1].toFixed(1), w: 10, hh: Math.max(2, 10 * se).toFixed(1), col: o.c, op: (o.alive * 0.9 * keep * o.dm).toFixed(3) });
       flags.push({
-        n: o.unknown ? it.n + '（段階不明）' : it.n, w: i, x: (tp[0] + 5).toFixed(1), y: tp[1].toFixed(1), col: o.c, op: op.toFixed(3), z: z + 1,
+        n: LV === 0 && (it.t === 2 || (!!P && fm >= 1)) ? '' : (LV === 0 && it.sn ? it.sn : it.n) + (o.unknown ? (LV === 0 ? '？' : '（段階不明）') : ''), w: i, x: (tp[0] + 5).toFixed(1), y: tp[1].toFixed(1), col: o.c, op: op.toFixed(3), z: z + 1,
         fs: fs.toFixed(1), lh: lh.toFixed(1), fw: fw,
         glow: o.g > 0.02 ? '0 0 10px rgba(255,255,255,' + (0.6 * o.g).toFixed(2) + '), 0 0 24px rgba(255,255,255,' + (0.25 * o.g).toFixed(2) + '), 0 0 3px #101114' : '0 0 3px #101114, 0 0 8px #101114',
         cls: o.g >= 0.5 ? 'now-ring' : ''
@@ -806,7 +856,7 @@ V_JS = HEAD_JS + r"""  renderVals() {
 def v_data():
     items = []
     for i, it in enumerate(D.ITEMS):
-        d = {"n": it["n"], "g": list(it["g"]), "x": it["x"], "s": it["s"], "now": it["now"], "plan": it.get("plan")}
+        d = {"n": it["n"], "sn": D.SHORT.get(it["k"]), "t": it["t"], "g": list(it["g"]), "x": it["x"], "s": it["s"], "now": it["now"], "plan": it.get("plan")}
         if i in M:
             d["m"] = M[i]
         items.append(d)
@@ -832,9 +882,12 @@ def build_v():
         assert s.count(a) == 1, a[:60]
         s = s.replace(a, b)
     s = swap_plans(s, '<div style="position: absolute; left: 1296px; top: 176px; width: 360px;', V_FT)
+    for sub, n in LOD_V:
+        s = lod(s, sub, n)
     s, nh = re.subn(r"width: 1720px; height: \d+px; overflow: hidden;", f"width: 1720px; height: {V_H}px; overflow: hidden;", s)
     assert nh == 1
     pj = json.dumps({**{k: {"editor": "color", "default": g7.DEF[k], "section": "三つの軸の色"} for k in ["kabe", "hako", "yume"]},
+                     "detail": {"editor": "enum", "options": ["寄り（全部）", "中", "引き"], "default": "寄り（全部）", "section": "細かさ（引き＝短い名前と核だけ）"},
                      "axis": {"editor": "enum", "options": ["三つ全部", "システム制約開発", "ロール/ルール開発", "アートダイレクト"], "default": "三つ全部", "section": "三つの軸（ひとつだけ見る）"},
                      "motion": {"editor": "enum", "options": ["当日だけ動く", "日付の間を直線で"], "default": "当日だけ動く", "section": "時間"},
                      "$preview": {"width": 1720, "height": V_H}}, ensure_ascii=False)

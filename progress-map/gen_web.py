@@ -23,7 +23,8 @@ def read_board(fname):
     code = re.search(r"<script type=\"text/x-dc\" data-dc-script data-props='[^']*'>\n(.*?)\n</script>", s, re.S).group(1)
     h = int(re.search(r"width: 1720px; height: (\d+)px; overflow: hidden", body).group(1))
     assert "</template" not in body and "</script" not in body and "</script" not in code
-    return {"css": css, "body": body, "code": code, "h": h}
+    lo = int(re.search(r'data-part="plans" style="position: absolute; left: 64px; top: (\d+)px', body).group(1))  # 寄りでないときは「これから」を出さないので、その上で切る
+    return {"css": css, "body": body, "code": code, "h": h, "lo": lo}
 
 
 PAGE_CSS = """
@@ -73,12 +74,20 @@ button{font-family:inherit}
 .it .n.t0{font-weight:900;font-size:16px}
 .it .tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;font-size:11px;line-height:17px;font-weight:700;vertical-align:1px;background:#24262B;color:#C9C9C5;white-space:nowrap}
 .it .tag.must{background:#ECECEA;color:#101114}
+details.it summary{cursor:pointer;list-style:none}
+details.it summary::-webkit-details-marker{display:none}
+details.it summary::after{content:"＋";margin-left:8px;font-size:12px;color:#8E8E8A}
+details.it[open] summary::after{content:"－"}
+.ax .open-all{margin:0 0 4px;background:none;border:0;color:#A3A3A0;font-size:12px;line-height:18px;padding:4px 0;cursor:pointer;text-decoration:underline}
 .it .p{font-size:12px;line-height:18px;color:#A3A3A0;margin-top:2px}
 .it .p b{color:#C9C9C5;font-weight:700}
+#board.lod0 [data-lod="1"],#board.lod0 [data-lod="2"],#board.lod1 [data-lod="2"]{display:none !important}
+.zl{min-width:72px}
+.zhint{font-size:12px;line-height:16px;color:#8E8E8A;white-space:nowrap}
 body.v-axes #wrap,body.v-axes .bar,body.v-axes .zoom,body.v-axes #twbox,body.v-axes .axbar{display:none !important}
 body.v-axes #axes{display:block}
 @media (max-width:900px){#axes .cols{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:560px){.axbar{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.axbar .tb{min-height:36px;padding:0 10px;font-size:13px}.top h1{font-size:15px}.zoom{margin-left:0}.bar{gap:6px;padding-left:10px;padding-right:10px}.bar .date{min-width:70px;font-size:17px}}
+@media (max-width:560px){.zhint,#twbox{display:none !important}.axbar{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.axbar .tb{min-height:36px;padding:0 10px;font-size:13px}.top h1{font-size:15px}.zoom{margin-left:0}.bar{gap:6px;padding-left:10px;padding-right:10px}.bar .date{min-width:70px;font-size:17px}}
 @media (prefers-reduced-motion:reduce){#board *{animation:none !important}}
 """
 
@@ -180,13 +189,21 @@ APP_JS = r"""
   var facs = {};
   Object.keys(BOARDS).forEach(function (k) { facs[k] = Array.prototype.map.call($(BOARDS[k].tpl).content.childNodes, make); });
   function fit() { return Math.max(0.2, Math.min(1, wrap.clientWidth / W)); }
+  // 細かさ：引いて見ると短い名前と核だけ、寄ると全部（12/08 本人）。ボタンのズームと、指で広げたズーム（visualViewport）を掛けて決める
+  var LVN = ['引き', '中', '寄り'], lv = -1;
+  function levelOf(s) {
+    var e = s * (window.visualViewport ? window.visualViewport.scale : 1);
+    return e < 0.95 ? 0 : (e < 1.4 ? 1 : 2);
+  }
   function layout() {
     if (!key) return;
-    var s = zoom === null ? fit() : zoom;
-    stage.style.width = (W * s) + 'px'; stage.style.height = (BOARDS[key].h * s) + 'px';
-    board.style.width = W + 'px'; board.style.height = BOARDS[key].h + 'px';
+    var s = zoom === null ? fit() : zoom, l = levelOf(s);
+    if (l !== lv) { lv = l; board.className = 'lod' + l; if (cur) { cur.comp.props.detail = l; cur.comp.forceUpdate(); } }
+    var h = lv < 2 ? BOARDS[key].lo : BOARDS[key].h;
+    stage.style.width = (W * s) + 'px'; stage.style.height = (h * s) + 'px';
+    board.style.width = W + 'px'; board.style.height = h + 'px';
     board.style.transform = 'scale(' + s + ')';
-    $('zl').textContent = Math.round(s * 100) + '%';
+    $('zl').textContent = Math.round(s * 100) + '%・' + LVN[lv];
     $('zfit').setAttribute('aria-pressed', zoom === null ? 'true' : 'false');
   }
   function syncBar() {
@@ -213,6 +230,7 @@ APP_JS = r"""
     if (t0 !== null) comp.state.t = t0;  // 見ていた日付のまま切りかえる
     if (twist !== null) comp.props.twist = twist;
     comp.props.axis = axis;
+    comp.props.detail = lv < 0 ? levelOf(zoom === null ? fit() : zoom) : lv;
     var isClock = k === 'clock' || k === 'clockax';
     $('twbox').style.display = isClock ? '' : 'none';
     $('orderbox').style.display = isClock ? '' : 'none';
@@ -265,6 +283,13 @@ APP_JS = r"""
     b.addEventListener('click', function () { var y = b.getAttribute('data-order'); lastClock = y; try { location.hash = y; } catch (e) {} mount(y); });
   });
   $('tab-axes').addEventListener('click', function () { try { location.hash = 'axes'; } catch (e) {} showAxes(true); });
+  Array.prototype.forEach.call(document.querySelectorAll('#axes .open-all'), function (b) {
+    b.addEventListener('click', function () {
+      var ds = b.closest('.ax').querySelectorAll('details'), open = b.textContent === '全部ひらく';
+      Array.prototype.forEach.call(ds, function (d) { d.open = open; });
+      b.textContent = open ? '全部とじる' : '全部ひらく';
+    });
+  });
   Array.prototype.forEach.call(document.querySelectorAll('#axes .go'), function (b) {
     b.addEventListener('click', function () { setAxis(b.getAttribute('data-ax')); try { location.hash = lastClock; } catch (e) {} mount(lastClock); showAxes(false); window.scrollTo(0, 0); });
   });
@@ -279,6 +304,7 @@ APP_JS = r"""
   $('bplay').addEventListener('click', function () { if (vals) vals.togglePlay(); });
   $('brange').addEventListener('input', function (ev) { if (vals) vals.onRange(ev); });
   window.addEventListener('resize', layout);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
   window.addEventListener('hashchange', route);
   route();
 })();
@@ -320,7 +346,8 @@ def axes_html(last):
              f'<p class="motto">“{esc(ax["motto"])}”</p>',
              '<ul class="ln">' + "".join(f"<li>{esc(l)}</li>" for l in ax["lines"]) + "</ul>",
              f'<div class="sum" aria-hidden="true">{bar}</div><div class="cnt">{tot}件　{cnt}</div>',
-             f'<button type="button" class="tb go" data-ax="{ax["k"]}">夜の時計で、この軸だけ見る</button>']
+             f'<button type="button" class="tb go" data-ax="{ax["k"]}">夜の時計で、この軸だけ見る</button>',
+             '<button type="button" class="open-all">全部ひらく</button>']
         order = [st for st in range(5, -1, -1) if st in groups] + (["u"] if "u" in groups else [])
         for st in order:
             lst = sorted(groups[st], key=lambda it: (it["t"], D.SECTORS.index(it["sec"])))
@@ -337,15 +364,15 @@ def axes_html(last):
                     extra.append(f'「{esc(into["n"])}」に合流')
                 if it.get("plan"):
                     extra.append("これから：" + esc(it["plan"]))
-                p = f'<div class="p">{"　".join(extra)}</div>' if extra else ""
-                h.append(f'<div class="it"><span class="n{" t0" if it["t"] == 0 else ""}">{esc(it["n"])}</span>'
-                         f'<span class="tag {cls}">{tag}</span>'
-                         f'<span class="tag">{esc(it["sec"])}</span>{p}</div>')
+                head = (f'<span class="n{" t0" if it["t"] == 0 else ""}">{esc(it["n"])}</span>'
+                        f'<span class="tag {cls}">{tag}</span>')
+                if extra:  # 細かいこと（当日の流れの場所・合流・これから）は、押すと開く
+                    h.append(f'<details class="it"><summary>{head}</summary><div class="p"><span class="tag">{esc(it["sec"])}</span>　{"　".join(extra)}</div></details>')
+                else:
+                    h.append(f'<div class="it">{head}</div>')
         h.append("</section>")
         cols.append("".join(h))
-    lead = (f'<p class="lead">{last} の進捗マップの件を、三つの軸に分けて並べた。軸ごとに、いまの段階（本番に近いもの）から順に並ぶ。'
-            '札は、本番への効き（無いと開けない／核／支える）と、当日の流れのどこに効くか。'
-            '各列のボタンで、夜の時計をその軸だけ濃くして見られる（上の「軸」でも切りかえられる）。</p>')
+    lead = (f'<p class="lead">{last} の件を三つの軸に分けた。本番に近い段階から順に並ぶ。名前を押すと、これからやることが開く。</p>')
     return f'<div id="axes">{lead}<div class="cols">{"".join(cols)}</div></div>'
 
 
@@ -360,9 +387,9 @@ def build():
     ico = 'width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'
     comp = lambda name, b: f"var {name} = (function (DCLogic) {{\n{b['code']}\nreturn Component;\n}})(DCLogic);\n"
     boards_js = ("var BOARDS = {\n"
-                 f"  clock: {{ tpl: 'tpl-clock', C: ClockC, h: {clock['h']}, css: {json.dumps(clock['css'], ensure_ascii=False)} }},\n"
-                 f"  clockax: {{ tpl: 'tpl-clockax', C: ClockAxC, h: {clockax['h']}, css: {json.dumps(clockax['css'], ensure_ascii=False)}, tab: 'clock' }},\n"
-                 f"  flags: {{ tpl: 'tpl-flags', C: FlagsC, h: {flags['h']}, css: {json.dumps(flags['css'], ensure_ascii=False)} }}\n"
+                 f"  clock: {{ tpl: 'tpl-clock', C: ClockC, h: {clock['h']}, lo: {clock['lo']}, css: {json.dumps(clock['css'], ensure_ascii=False)} }},\n"
+                 f"  clockax: {{ tpl: 'tpl-clockax', C: ClockAxC, h: {clockax['h']}, lo: {clockax['lo']}, css: {json.dumps(clockax['css'], ensure_ascii=False)}, tab: 'clock' }},\n"
+                 f"  flags: {{ tpl: 'tpl-flags', C: FlagsC, h: {flags['h']}, lo: {flags['lo']}, css: {json.dumps(flags['css'], ensure_ascii=False)} }}\n"
                  "};\n")
     axbar = '<button type="button" class="tb" data-ax="" aria-pressed="true">三つ全部</button>' + "".join(
         f'<button type="button" class="tb" data-ax="{a["k"]}" aria-pressed="false" style="--c: {COL[a["k"]]}">{a["name"]}</button>' for a in D.AXES)
@@ -394,6 +421,7 @@ def build():
 <span class="zl" id="zl">100%</span>
 <button type="button" class="tb" id="zin" aria-label="大きく">＋</button>
 <button type="button" class="tb" id="zfit" aria-pressed="true">幅に合わせる</button>
+<span class="zhint">＋で寄ると細かく出る</span>
 </div>
 </header>
 {axes}
