@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<base href="../../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urafess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Dela+Gothic+One&family=DotGothic16&family=Reggae+One&family=Rampart+One&family=Yuji+Syuku&family=Kaisei+Decol:wght@700&family=Stick&family=Zen+Kurenaido&display=swap" rel="stylesheet">
+<style>
+/* VOICE  夜の告知。本人の言葉だけ。足さない。
+   IDEA   夜のキャンパスに貼られた一枚の看板
+   PICTURE 字そのもの。「Urafess」がフォントを0.1秒ごとに替え続ける
+   COLOUR 闇 #0b0c10 に月白 #f1ede4、朱 #ff6a3d は『』の三語だけ、蓄光 #b8ff5a は一点だけ（裏フェス カラー）
+   BACKGROUND 一画面目の裏に本物の夜の動画（IMG_2849）を暗く沈めてループ
+   LAYOUT 一画面目は v1 のまま。下へスクロールすると夜の写真。一枚目は街灯の輪を幅いっぱいに、あとは高さを揃えた列で並べる */
+:root{color-scheme:dark;--yami:#0b0c10;--tsuki:#f1ede4;--kage:#a29d93;--shu:#ff6a3d;--chikko:#b8ff5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--yami);color:var(--tsuki);font:17px/1.9 "BIZ UDPGothic",sans-serif;overflow-x:clip}
+main{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:1fr auto;padding:clamp(28px,5vw,72px) max(6vw,20px);gap:clamp(28px,5vw,56px)}
+h1{margin:0;align-self:center;font-size:clamp(48px,15vw,240px);line-height:1;font-weight:700;letter-spacing:-.01em;white-space:nowrap;text-align:center}
+h1 .bolt{font-size:.38em;vertical-align:.55em}
+.words{max-width:36em}
+.lead{margin:0 0 .9em;font-size:clamp(20px,3.2vw,28px);line-height:1.5;font-weight:700;text-wrap:balance}
+.body{margin:0;color:var(--tsuki)}
+.nw{white-space:nowrap}
+.kw{color:var(--shu);display:inline-block;min-width:3.2em;text-align:center}
+.dot{position:fixed;top:clamp(20px,3vw,36px);right:clamp(20px,3vw,36px);width:12px;height:12px;border-radius:50%;background:var(--chikko);box-shadow:0 0 18px var(--chikko)}
+@media (prefers-reduced-motion:reduce){.dot{box-shadow:none}}
+
+.cue{position:absolute;left:50%;bottom:18px;width:1px;height:44px;background:linear-gradient(var(--kage),transparent);transform:translateX(-50%);animation:cue 2.4s ease-in-out infinite}
+@keyframes cue{0%{opacity:0;transform:translate(-50%,-10px)}40%{opacity:1}100%{opacity:0;transform:translate(-50%,10px)}}
+main{position:relative}
+.night{padding:0 0 clamp(48px,8vw,120px)}
+.hero{display:block;width:100%;aspect-ratio:1600/673;margin:0;padding:0;border:0;background:#000;cursor:zoom-in;overflow:hidden}
+.hero picture{display:block;width:100%;height:100%}.hero img{width:100%;height:100%;object-fit:cover;object-position:50% 62%;display:block}
+.rows{display:grid;gap:6px;padding:6px max(2vw,6px) 0}
+.row{display:flex;gap:6px}
+.ph{flex:var(--r) 1 0;aspect-ratio:var(--a);margin:0;padding:0;border:0;background:#15171d;cursor:zoom-in;overflow:hidden;display:block}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s ease,filter .6s ease;filter:brightness(.92)}
+.ph:hover img,.ph:focus-visible img{transform:scale(1.025);filter:brightness(1.05)}
+.ph:focus-visible,.hero:focus-visible,.lb button:focus-visible{outline:2px solid var(--chikko);outline-offset:2px}
+.rise{opacity:0;transform:translateY(28px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.rise.in{opacity:1;transform:none}
+@media(max-width:600px){.row{flex-wrap:wrap}.ph{flex:var(--r) 1 calc(var(--r) * 150px)}.smiles{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.smiles::-webkit-scrollbar{display:none}.smiles .ph{flex:0 0 44vw;scroll-snap-align:start}.hero{aspect-ratio:auto;height:62vh}}
+.lb{position:fixed;inset:0;z-index:10;background:rgba(5,6,8,.985);display:none;align-items:center;justify-content:center}
+.lb.on{display:flex}
+.lb img{max-width:94vw;max-height:88vh;object-fit:contain;display:block;box-shadow:0 20px 80px #000}
+.lb button{position:absolute;width:48px;height:48px;border:0;border-radius:50%;background:rgba(241,237,228,.08);color:var(--tsuki);font:24px/1 "BIZ UDPGothic",sans-serif;cursor:pointer}
+.lb button:hover{background:rgba(241,237,228,.18)}
+.lb .x{top:16px;right:16px}.lb .pv{left:12px;top:50%;transform:translateY(-50%)}.lb .nx{right:12px;top:50%;transform:translateY(-50%)}
+.lb .n{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:var(--kage);font-size:13px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.cue{animation:none}.rise{opacity:1;transform:none;transition:none}.ph img{transition:none}}
+
+.bg{position:absolute;inset:0;z-index:-1;overflow:hidden;background:var(--yami)}
+.bg video,.bg img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.42) saturate(.75) contrast(1.05)}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,12,16,.55) 0%,rgba(11,12,16,.15) 35%,rgba(11,12,16,.35) 65%,var(--yami) 100%)}
+main{isolation:isolate}
+.feature{position:relative;overflow:hidden;margin:6px 0;padding:clamp(28px,5vw,64px) 0;display:flex;justify-content:center;background:#000}
+.ft-bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) brightness(.35) saturate(.6);transform:scale(1.1)}
+.ft{position:relative;display:block;margin:0;padding:0;border:0;background:none;cursor:zoom-in;height:min(88vh,1100px);aspect-ratio:1108/1477;max-width:92vw;box-shadow:0 30px 90px rgba(0,0,0,.7)}
+.ft img{width:100%;height:100%;object-fit:cover;display:block}
+.ft:focus-visible{outline:2px solid var(--chikko);outline-offset:4px}
+@media(max-width:600px){.ft{height:auto;width:86vw}}
+</style>
+</head>
+<body>
+<main>
+  <div class="bg" aria-hidden="true"><video src="bg/night_cuts.mp4" poster="bg/night_cuts.jpg" autoplay muted loop playsinline preload="auto"></video></div>
+  <h1><span class="bolt">⚡️</span><span id="title">Urafess</span><span class="bolt">⚡️</span></h1>
+  <div class="words">
+    <p class="lead">SFCキャンパスで深夜不定期に開催される、誰も体験したことがない祭。</p>
+    <p class="body">祭のメインはフィジカルなゲームで、参加者全員がそのプレイヤーとなる。全てのプレイヤーが主人公になりうるこの大会の運営は、<span class="nw">『<span class="kw">ハラハラ</span>』</span>と<span class="nw">『<span class="kw">悪ノリ</span>』</span>を発生させて<span class="nw">『<span class="kw">魂の共鳴</span>』</span>を作ることを最大の目的としている。</p>
+  </div>
+  <span class="cue" aria-hidden="true"></span>
+</main>
+<section class="night" aria-label="写真">
+  <button class="hero rise" data-i="0" aria-label="写真 1 を大きく見る"><picture><source media="(max-width:600px)" srcset="photos/5510.jpg"><img src="photos/c/5510.jpg" alt="" width="1600" height="673"></picture></button>
+  <div class="rows" id="rows"></div>
+</section>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="写真">
+  <img id="lbimg" alt="">
+  <button class="pv" id="pv" aria-label="前の写真">‹</button>
+  <button class="nx" id="nx" aria-label="次の写真">›</button>
+  <button class="x" id="lbx" aria-label="閉じる">×</button>
+  <span class="n" id="lbn"></span>
+</div>
+<span class="dot" aria-hidden="true"></span>
+<script>
+/*!
+ * font-shuffle.js — テキストのフォントを一定間隔でシャッフルする演出テンプレ
+ * 依存なし・このファイル1枚をコピーするだけで他プロジェクトでも使える。
+ * 使い方: README.md「フォントシャッフル テンプレ」/ .claude/skills/font-shuffle/SKILL.md
+ *
+ *   <script src="assets/font-shuffle.js"><\/script>
+ *   HTML: <span data-font-shuffle>TEXT</span>        … 読み込むだけで自動開始
+ *   JS  : var ctl = FontShuffle.start("h1");         … ctl.stop() で停止して元に戻す
+ */
+(function () {
+  "use strict";
+
+  // 既定の端末内蔵フォント8種 (外部読み込みなし。無い環境では末尾の generic に落ちる)
+  var FONTS = [
+    '"Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", serif',
+    '"Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+    '"Courier New", "Osaka-Mono", "MS Gothic", monospace',
+    'Georgia, "Times New Roman", "Hiragino Mincho ProN", serif',
+    '"Arial Black", Impact, "Hiragino Sans", sans-serif',
+    '"Comic Sans MS", "Chalkboard SE", "Hiragino Maru Gothic ProN", cursive',
+    '"Brush Script MT", "Segoe Script", cursive',
+    'Futura, "Trebuchet MS", Verdana, sans-serif'
+  ];
+
+  function toElements(target) {
+    if (typeof target === "string") return Array.prototype.slice.call(document.querySelectorAll(target));
+    if (target && target.nodeType === 1) return [target];
+    if (target && typeof target.length === "number") return Array.prototype.slice.call(target);
+    return [];
+  }
+
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  // target: CSSセレクタ / Element / NodeList / 配列
+  // opts:
+  //   interval             切替間隔ms (既定100 = 0.1秒)
+  //   fonts                font-family スタックの配列 (既定 FontShuffle.FONTS)
+  //   duration             自動停止までのms (既定0 = 止めるまで続く)
+  //   respectReducedMotion 既定true。reduce設定の端末では何もしない
+  // 戻り値: { stop() } — 停止して元のフォントに戻す。何度呼んでも安全
+  function start(target, opts) {
+    opts = opts || {};
+    var els = toElements(target);
+    var fonts = opts.fonts && opts.fonts.length >= 2 ? opts.fonts : FONTS;
+    var interval = opts.interval > 0 ? opts.interval : 100;
+    var noop = { stop: function () {} };
+    if (!els.length) return noop;
+    if (opts.respectReducedMotion !== false && prefersReducedMotion()) return noop;
+
+    var original = els.map(function (el) { return el.style.fontFamily; });
+    var current = els.map(function () { return -1; });
+    var stopped = false;
+    var durTimer = null;
+
+    // 要素ごとに独立して抽選。直前と同じフォントは引き直す
+    function roll(i) {
+      var next;
+      do {
+        next = Math.floor(Math.random() * fonts.length);
+      } while (next === current[i]);
+      current[i] = next;
+      els[i].style.fontFamily = fonts[next];
+    }
+
+    var iv = setInterval(function () {
+      if (document.hidden) return; // 非表示タブで切り替え続けない
+      for (var i = 0; i < els.length; i++) roll(i);
+    }, interval);
+
+    function stop() {
+      if (stopped) return;
+      stopped = true;
+      clearInterval(iv);
+      if (durTimer) clearTimeout(durTimer);
+      els.forEach(function (el, i) { el.style.fontFamily = original[i]; });
+    }
+
+    if (opts.duration > 0) durTimer = setTimeout(stop, opts.duration);
+    return { stop: stop };
+  }
+
+  // data-font-shuffle 属性の自動起動:
+  //   <span data-font-shuffle>TEXT</span>
+  //   任意: data-font-shuffle-interval="150"  data-font-shuffle-duration="3000"
+  //         data-font-shuffle-fonts="serif|monospace|cursive"  (| 区切り)
+  function autoInit() {
+    toElements("[data-font-shuffle]").forEach(function (el) {
+      var fonts = el.getAttribute("data-font-shuffle-fonts");
+      start(el, {
+        interval: parseInt(el.getAttribute("data-font-shuffle-interval"), 10) || 0,
+        duration: parseInt(el.getAttribute("data-font-shuffle-duration"), 10) || 0,
+        fonts: fonts ? fonts.split("|") : null
+      });
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", autoInit);
+  } else {
+    autoInit();
+  }
+
+  window.FontShuffle = { start: start, FONTS: FONTS };
+})();
+</script>
+<script>
+{
+  // 題は既定の8フォントで0.1秒ごと。『』の三語は日本語の出るフォントだけで回す
+  // 動きを減らす設定の端末では背景の動画を止めて一枚絵にする
+  const bgv = document.querySelector('.bg video');
+  if (bgv && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { bgv.removeAttribute('autoplay'); bgv.pause(); }
+  FontShuffle.start("#title");
+  FontShuffle.start(".kw", {
+    interval: 100,
+    fonts: [
+      '"Dela Gothic One", sans-serif',
+      '"DotGothic16", sans-serif',
+      '"Reggae One", sans-serif',
+      '"Rampart One", sans-serif',
+      '"Yuji Syuku", serif',
+      '"Kaisei Decol", serif',
+      '"Stick", sans-serif',
+      '"Zen Kurenaido", sans-serif'
+    ]
+  });
+}
+</script>
+<script>
+{
+  // 写真：[ファイル, 幅, 高さ]。行ごとに高さが揃う
+  // 一覧はトリミングした版（photos/c/）、笑顔のアップ（photos/s/）。大きく見るときは元の写真（photos/）
+  const P = {
+    5510:[1600,673],5498:[1477,554],5502:[1477,554],5509:[1108,768],5508:[1033,1036],5501:[1108,1034],
+    5506:[745,928],5500:[1477,998],5507:[1108,1418],5503:[1477,975],5499:[1108,1389],5505:[1477,997],5504:[1600,1200]
+  };
+  const PF = { 5507:[1108,1477] };
+  const SMILE = ['5504f','5505c','5505a','5504g','5505d','5504k','5505b','5499a','5504h'];
+  const item = id => SMILE.includes(id)
+    ? { src: 'photos/s/' + id + '.jpg', full: 'photos/' + id.slice(0, 4) + '.jpg', w: 600, h: 600 }
+    : { src: 'photos/c/' + id + '.jpg', full: 'photos/' + id + '.jpg', w: P[id][0], h: P[id][1] };
+  const ROWS = [[5509,5502],[5498],[5508,5506,5501],[5500,5507],[5503,5499],[5505,5504]];
+  const ORDER = [5510, ...ROWS.flat().filter(x => x !== 'F')];
+  const rows = document.getElementById('rows');
+  // ['F', id] は一枚を主役として大きく見せる段
+  const feature = id => { const i = ORDER.indexOf(id);
+    return '<div class="feature"><span class="ft-bg" style="background-image:url(photos/' + id + '.jpg)"></span><button class="ft rise" data-i="' + i + '" aria-label="写真 ' + (i + 1) + ' を大きく見る"><img src="photos/' + id + '.jpg" alt="" loading="lazy" decoding="async" width="' + PF[id][0] + '" height="' + PF[id][1] + '"></button></div>'; };
+  rows.innerHTML = ROWS.map(r => r[0] === 'F' ? feature(r[1]) : '<div class="row' + (typeof r[0] === 'string' ? ' smiles' : '') + '">' + r.map(id => {
+    const it = item(id), i = ORDER.indexOf(id);
+    return '<button class="ph rise" data-i="' + i + '" style="--r:' + (it.w / it.h).toFixed(4) + ';--a:' + it.w + '/' + it.h + '" aria-label="写真 ' + (i + 1) + ' を大きく見る"><img src="' + it.src + '" alt="" loading="lazy" decoding="async" width="' + it.w + '" height="' + it.h + '"></button>';
+  }).join('') + '</div>').join('');
+
+  // スクロールで浮かび上がる
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px' }) : null;
+  document.querySelectorAll('.rise').forEach((el, k) => {
+    el.style.transitionDelay = (k % 3) * 90 + 'ms';
+    if (io) io.observe(el); else el.classList.add('in');
+  });
+
+  // 大きく見る
+  const lb = document.getElementById('lb'), img = document.getElementById('lbimg'), n = document.getElementById('lbn');
+  let cur = 0, last = null;
+  const show = i => { cur = (i + ORDER.length) % ORDER.length; img.src = ORDER[cur] === 5510 ? 'photos/5510.jpg' : item(ORDER[cur]).full; n.textContent = (cur + 1) + ' / ' + ORDER.length; };
+  const open = (i, from) => { last = from; show(i); lb.classList.add('on'); document.body.style.overflow = 'hidden'; document.getElementById('lbx').focus(); };
+  const close = () => { lb.classList.remove('on'); document.body.style.overflow = ''; if (last) last.focus(); };
+  document.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => open(+b.dataset.i, b)));
+  document.getElementById('pv').addEventListener('click', e => { e.stopPropagation(); show(cur - 1); });
+  document.getElementById('nx').addEventListener('click', e => { e.stopPropagation(); show(cur + 1); });
+  document.getElementById('lbx').addEventListener('click', close);
+  lb.addEventListener('click', e => { if (e.target === lb || e.target === img) close(); });
+  document.addEventListener('keydown', e => {
+    if (!lb.classList.contains('on')) return;
+    if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') show(cur - 1); else if (e.key === 'ArrowRight') show(cur + 1);
+  });
+  let sx = null;
+  lb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', e => { if (sx === null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) show(cur + (d < 0 ? 1 : -1)); sx = null; });
+}
+</script>
+</body>
+</html>
