@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urafess 版くらべ</title>
+<style>
+/* VOICE  道具。色は版（素材）の側だけ。道具の側は無彩色
+   IDEA   ライトテーブルに版を並べて見比べる
+   PICTURE 並んだ版そのもの
+   COLOUR 道具は墨と灰だけ。選んでいる版だけ白く浮く
+   LAYOUT 上に「全部の版に効く」つまみ、その下に並んだ版。各版の頭にその版を選ぶ札 */
+:root{color-scheme:dark;--bg:#0e0e0f;--panel:#18181a;--line:#2c2c30;--ink:#e8e8e8;--sub:#8b8b90;--on:#f2f2f2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans","BIZ UDPGothic",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar h1{margin:0 8px 0 0;font-size:15px;font-weight:700;letter-spacing:.02em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button,.btn{appearance:none;border:0;background:transparent;color:var(--sub);font:inherit;padding:0 12px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--on);color:#111}
+.btn{border:1px solid var(--line);border-radius:8px}
+.btn[aria-pressed=true]{background:var(--on);color:#111;border-color:var(--on)}
+.seg button:focus-visible,.btn:focus-visible,.chips button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lab{color:var(--sub);font-size:12px}
+.grow{flex:1}
+.panes{flex:1;display:flex;gap:10px;padding:10px;overflow-x:auto;overflow-y:hidden}
+.pane{flex:1 1 0;min-width:240px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.all .pane{flex:0 0 auto;width:var(--colw)}
+.ph{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.ph .now{font-weight:700;white-space:nowrap}
+.ph .what{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;gap:4px;margin-left:auto;flex:none}
+.chips button{appearance:none;border:1px solid var(--line);background:transparent;color:var(--sub);font:600 12px/1 inherit;width:30px;height:30px;border-radius:6px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--on);color:#111;border-color:var(--on)}
+.all .chips{display:none}
+.stage{position:relative;flex:1;overflow:hidden;background:#000}
+.stage iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#0b0c10}
+.note{padding:6px 14px 10px;color:var(--sub);font-size:12px}
+@media(max-width:700px){.bar h1{width:100%}.pane{min-width:78vw}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Urafess 版くらべ</h1>
+  <span class="lab">並べ方</span>
+  <div class="seg" id="mode"><button data-v="two" aria-pressed="true">2つ</button><button data-v="all" aria-pressed="false">全部</button></div>
+  <span class="lab">見る幅</span>
+  <div class="seg" id="dev"><button data-v="390" aria-pressed="true">スマホ</button><button data-v="1280" aria-pressed="false">PC</button></div>
+  <button class="btn" id="sync" aria-pressed="true">スクロールをそろえる</button>
+  <button class="btn" id="swap">左右を入れ替え</button>
+  <span class="grow"></span>
+  <button class="btn" id="top">いちばん上へ</button>
+</div>
+<div class="panes" id="panes"></div>
+<div class="note" id="note"></div>
+<script>
+{
+  // 版の一覧。新しい版を作ったら、ここに1行足して v/番号/index.html を置く
+  const V = [
+    { n: 1, what: '字だけ（フォントシャッフル）', when: '11/30' },
+    { n: 2, what: '写真を下に並べた', when: '11/30' },
+    { n: 3, what: '背景に夜の動画', when: '12/3' },
+    { n: 4, what: '背景を3秒で切替・写真をトリミング', when: '12/3' },
+    { n: 5, what: '笑顔のアップ', when: '12/3' },
+    { n: 6, what: 'スケボーを主役に', when: '12/3' }
+  ];
+  const last = V[V.length - 1].n;
+  const store = { get(k, d) { try { const v = localStorage.getItem('hikaku.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+                  set(k, v) { try { localStorage.setItem('hikaku.' + k, JSON.stringify(v)); } catch (e) {} } };
+  const S = { mode: store.get('mode', 'two'), dev: store.get('dev', 390), sync: store.get('sync', true), pick: store.get('pick', [last - 1, last]) };
+  if (!S.pick.every(n => V.some(v => v.n === n))) S.pick = [last - 1, last];
+
+  const panesEl = document.getElementById('panes');
+  const frames = [];
+  let lock = false;
+
+  const label = n => V.find(v => v.n === n);
+  const shown = () => S.mode === 'all' ? V.map(v => v.n) : S.pick;
+
+  function build() {
+    panesEl.classList.toggle('all', S.mode === 'all');
+    frames.length = 0;
+    panesEl.innerHTML = shown().map((n, i) => {
+      const v = label(n);
+      return '<section class="pane" data-slot="' + i + '"><div class="ph"><span class="now">v' + v.n + '</span><span class="what">' + v.what + '　' + v.when + '</span>'
+        + '<div class="chips" role="group" aria-label="この枠に出す版">' + V.map(x => '<button data-n="' + x.n + '" aria-pressed="' + (x.n === n) + '">' + x.n + '</button>').join('') + '</div></div>'
+        + '<div class="stage"><iframe src="v/' + n + '/index.html" title="v' + n + '" loading="eager"></iframe></div></section>';
+    }).join('');
+    panesEl.querySelectorAll('iframe').forEach(f => { frames.push(f); f.addEventListener('load', () => hook(f)); });
+    panesEl.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', () => {
+      const slot = +b.closest('.pane').dataset.slot; S.pick[slot] = +b.dataset.n; store.set('pick', S.pick); build();
+    }));
+    fit(); note(); marks();
+  }
+
+  // 幅：どの枠も同じ「見る幅」で描いて、枠に合わせて縮める
+  function fit() {
+    if (S.mode === 'all') {
+      const h = panesEl.clientHeight - 60;
+      const colw = Math.max(200, Math.min(S.dev == 390 ? 420 : 760, Math.round(h * (S.dev == 390 ? 390 / 844 : 1280 / 800))));
+      panesEl.style.setProperty('--colw', colw + 'px');
+    }
+    panesEl.querySelectorAll('.stage').forEach(st => {
+      const f = st.querySelector('iframe'), W = st.clientWidth, H = st.clientHeight, k = Math.min(1, W / S.dev);
+      f.style.width = S.dev + 'px'; f.style.height = Math.ceil(H / k) + 'px'; f.style.transform = 'scale(' + k + ')';
+      f.style.left = Math.max(0, Math.round((W - S.dev * k) / 2)) + 'px';
+    });
+  }
+
+  // スクロールをそろえる：どれか1枚を動かすと、ほかの版も同じ割合の位置へ
+  function hook(f) {
+    let w; try { w = f.contentWindow; w.document; } catch (e) { return; }
+    try { const st = w.document.createElement('style'); st.textContent = 'html{scrollbar-width:none}::-webkit-scrollbar{display:none}'; w.document.head.appendChild(st); } catch (e) {}
+    w.addEventListener('scroll', () => {
+      if (!S.sync || lock) return;
+      const d = w.document.documentElement, r = d.scrollTop / Math.max(1, d.scrollHeight - d.clientHeight);
+      lock = true;
+      frames.forEach(o => { if (o === f) return; try { const od = o.contentWindow.document.documentElement; o.contentWindow.scrollTo(0, r * (od.scrollHeight - od.clientHeight)); } catch (e) {} });
+      requestAnimationFrame(() => { lock = false; });
+    }, { passive: true });
+  }
+
+  function note() {
+    document.getElementById('note').textContent = S.mode === 'all'
+      ? 'v1〜v' + last + ' を左から古い順に並べています。横にスクロールできます。'
+      : '左 v' + S.pick[0] + ' ／ 右 v' + S.pick[1] + '。枠の上の数字で、その枠に出す版を選べます。';
+  }
+  function marks() {
+    document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.mode));
+    document.querySelectorAll('#dev button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === +S.dev));
+    document.getElementById('sync').setAttribute('aria-pressed', S.sync);
+    document.getElementById('swap').disabled = S.mode === 'all';
+    document.getElementById('swap').style.opacity = S.mode === 'all' ? .35 : 1;
+  }
+
+  document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.v; store.set('mode', S.mode); build(); }));
+  document.querySelectorAll('#dev button').forEach(b => b.addEventListener('click', () => { S.dev = +b.dataset.v; store.set('dev', S.dev); marks(); fit(); }));
+  document.getElementById('sync').addEventListener('click', () => { S.sync = !S.sync; store.set('sync', S.sync); marks(); });
+  document.getElementById('swap').addEventListener('click', () => { S.pick.reverse(); store.set('pick', S.pick); build(); });
+  document.getElementById('top').addEventListener('click', () => frames.forEach(f => { try { f.contentWindow.scrollTo(0, 0); } catch (e) {} }));
+  const ro = new ResizeObserver(() => fit()); ro.observe(panesEl);
+  build();
+}
+</script>
+</body>
+</html>
