@@ -1,0 +1,7 @@
+# xcodegen が project.yml から作る。Mac で `xcodegen generate`
+*.xcodeproj
+build/
+DerivedData/
+*.xcarchive
+*.ipa
+xcuserdata/
