@@ -15,6 +15,13 @@ Urafess の進捗と「いま何をやっているか」を見失わないため
 
 どちらも `data.py`（1つの表）から作る。片方だけ直さない。
 
+### 三つの軸（12/08 本人）
+
+- 件の色（`x`）は三つ：システム制約開発（kabe）／ロール/ルール開発（hako）／アートダイレクト（yume）。本人の言葉は `data.py` の `AXES`
+- 夜の時計には並べ方が2つある：いつもの「当日の流れ」（`project/NightClock.dc.html`）と、角度を三つの軸で分けた「三つの軸」（`project/NightClockAxes.dc.html`。軸の中は当日の流れの順）。後者は `CLOCK_BY=axes python3 -I -B gen9.py --build` で作る。置きかえは `axes_mode.py`（裏の字の軸・ずらし・輪の名前の角度もここ）
+- 確かめは `CLOCK_BY=axes node test_merge.js`。裏の字が重なったら `CLOCK_BY=axes RELAX=search python3 -I -B tools/ura_shifts.py` の値を `axes_mode.py` に写す
+- ウェブ版：上の「並べ方」で切りかえ、「軸」でひとつだけ濃く、タブ「三つの軸で並べる」で軸ごとの一覧
+
 ### ねじり（B'、11/14 本人の案「銀河みたいに中心にいくにつれてねじる」）
 
 - 中心へ行くほど角度を回す：`角度 += K × ln(650 / 半径)`（縁で 0、半径 30 より内側は止める）。どの半径でも同じ傾きの渦（対数らせん）なので、字の列どうしの間隔の比は変わらない
@@ -25,7 +32,8 @@ Urafess の進捗と「いま何をやっているか」を見失わないため
 ### 角度の決め方（B'、11/15 から）
 
 - 件の角度は手で置かない。`gen9.py` の `relayout()` が、となり合う字の列がぶつからない最小の角度を1組ずつ出し（輪の半径・字の大きさ・脇に付いた合流の字・ねじり・縁の名前・段階の名前の光線）、いちばん詰めた並びを作ってから、余りを全体に同じ比で配る
-- 作るたびに `layout: いちばん詰めて ◯ 度（360 まで）` と出る。**360 を超えたら入りきっていない**（11/15：45件で 328 度）。そのときは、合流できるものを合流させる・名前を短くする・輪の半径（`gen7.py` の `RING` と、`gen7.py`・`gen9.py` のスクリプトの中の `RING`、段階の名前の半径）を見直す
+- 作るたびに `layout: いちばん詰めて ◯ 度（360 まで）` と出る。**360 を超えたら入りきっていない**（11/15：45件で 328 度。12/01：50件で 353 度）。そのときは、合流できるものを合流させる・名前を短くする・輪の半径（`gen7.py` の `RING` と、`gen7.py`・`gen9.py` のスクリプトの中の `RING`、段階の名前の半径）を見直す
+- 合流先の脇の字は、2列目から先の間を「ねじったあとの向き」で測る（12/01）。内側の輪（実地・本番）の件に合流を足すと、1列で 10 度ほど使う。足す前に、合流させずに置く・件にせず合流先の `plan` に書く、も考える
 - 輪の半径は 11/15 に内側を広げた（妄想 340・問い 300・決定 255・試作 205・実地 130・本番 30）。試作の輪に件が集まって入りきらなくなったため
 - 縁の時間帯の名前は、その時間帯の件の並びのまん中あたりに置く。左上の凡例にかかる角度（`RIM_KEEPOUT`）は避ける
 
@@ -45,6 +53,7 @@ Urafess の進捗と「いま何をやっているか」を見失わないため
 
 - 段階：0 妄想（言っただけ）／1 問い（解く問いが見えた）／2 決定（やり方を決めた）／3 試作（形がある）／4 実地（人で試した）／5 本番（当日これで行く）／`'u'` 不明／`N` まだ無い
 - `s` は EVENTS と同じ長さ。最後の1つは「これから」（日付未定のやりたいこと）の段階
+- `HONBAN`＝下の「これから」の見出しに出る本番の日の1行。本番の日が動いたら、ここと EVENTS の最後（これから）を直す
 - `now`＝手を入れた日（EVENTS の番号）。`plan`＝これからやりたいこと（ボードの下の一覧に出る）
 - `t`＝本番への効き（0 無いと開けない／1 今回の核／2 支える）。**字の大きさ＝その行為のインパクト**
 - `merge=(合流先, EVENTS の番号)`：途中で大きい流れに加わったものは、合流先の脇に小さく付いて一緒に動く（本人の決まり、11/06）。合流したあとに自分だけ段階を動かさない
@@ -56,14 +65,14 @@ Urafess の進捗と「いま何をやっているか」を見失わないため
 
 1. プロジェクトの資料（`claude/urafess-*.md`）と最近の会話から、生まれた・進んだ・合流した・手を入れたを拾う
 2. `data.py` を直す。日付を足すときは EVENTS に1行、全部の件の `s` に1つ、`TODAY`・`END`、`now`・`merge` の番号のずれ
-3. 作る：`python3 -I gen9.py --build && python3 -I gen_web.py`
+3. 作る：`python3 -I gen9.py --build && CLOCK_BY=axes python3 -I gen9.py --build && python3 -I gen_web.py`
 4. 確かめる：
    - `node test_merge.js` … 壊れた値なし。重なりは、生まれる瞬間に縁の字をかすめるもの・合流の途中ですれ違うものだけ（何百回も続く重なりは直す：名前の長さ、gen9.py の `relayout()` の `PAD`・`MERGED`）
    - gen9.py の出力の `ura problems: []`。空でなければ `python3 -I tools/ura_shifts.py` の値を URA_* の `shift` に写す。それでも残るときは `RELAX=search python3 -I tools/ura_shifts.py`（出た `shift` と RLA を `data.py`・`gen9.py` の `g7.RLA` に写す）。「いた人」の輪はほぼ満杯なので、裏に字を足す前に長さを見る
    - `node tools/check_v.js` … 何日も続く重なりは `node tools/place_v.js 名前` で `g` を探す
    - `mkdir -p /tmp/webshots && node tools/webtest.mjs` … `errors []`
 5. 公開する（Claude の artifact の道具で、どちらも `publish_files`・`mode: patch`）：
-   - キャンバス（slug `6ca01268-899e-4246-8fb7-3e8f01ae1faa`）：`project/NightClock.dc.html` と `project/Vision.dc.html`
+   - キャンバス（slug `6ca01268-899e-4246-8fb7-3e8f01ae1faa`）：`project/NightClock.dc.html`・`project/NightClockAxes.dc.html`・`project/Vision.dc.html`
    - ウェブ版（slug `2f564cb7-515f-4cf5-acc2-7ccb98f51b3f`）：`web/index.html` を `index.html` として
 6. `claude/urafess-progress.md` を同じ中身に直す
 
