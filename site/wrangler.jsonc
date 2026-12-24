@@ -1,6 +1,0 @@
-{
-  // Urafess のウェブページ（静的ファイルだけ）。アプリ（app/）とは別の Worker
-  "name": "urafess-web",
-  "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./" }
-}

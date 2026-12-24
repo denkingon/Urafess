@@ -21,9 +21,15 @@ v2〜v5 は、あとから手元のファイルで組み直したもの。当時
 
 ## 公開する
 
-Cloudflare の Worker `urafess-web`（静的ファイルだけ。アプリの Worker `urafess` とは別）で公開する。設定は `wrangler.jsonc`。Cloudflare 側は Root directory を `site`、Deploy command を `npx wrangler deploy` にする。つないだあとは、main に入った変更がそのまま公開される。
+Cloudflare Pages のプロジェクト `urafess`（https://urafess.pages.dev ）で公開する。アプリの Worker `urafess` とは別物。main に入った変更がそのまま公開される。
 
-今のページが使わないファイル（これまでの版・使っていない写真と動画・この README）は `.assetsignore` で公開から外してある。新しい版で写真を足すときは、そこから外す。
+| 項目 | 値 |
+| --- | --- |
+| Root directory | `site` |
+| Build command | `sh build.sh` |
+| Build output directory | `dist` |
+
+`build.sh` に書いたファイルだけが公開される。これまでの版・使っていない写真と動画・この README は出ない。新しい版で写真や動画を足すときは、`build.sh` にも足す。
 
 ## 素材
 
